@@ -1,0 +1,11 @@
+CARPETA DE IMÁGENES
+  ninos_colinas.png     Ilustración que va al pie de cada pantalla del panel.
+  iconos/               Íconos en rojo y en blanco (nombre_rojo.png / nombre_blanco.png).
+  actividades/          Foto de cada actividad. El NOMBRE del archivo debe ser el mismo que
+                        está en la columna "imagen" de la tabla actividad. Las que vienen son
+                        de EJEMPLO (recuadros de color): cámbialas por fotos reales con el mismo
+                        nombre, mejor si son horizontales (proporción 16:10 aprox.).
+  logo.png              Logo de Manos Unidas (corazón de dos manos, blanco, fondo transparente): va en el círculo del login.
+  logo_blanco.png       Logo con el nombre al lado: va en la barra roja de arriba. Puedes cambiarlos por tu propio logo
+                        con los mismos nombres de archivo.
+  foto_login.jpg        (opcional) foto de fondo del login.

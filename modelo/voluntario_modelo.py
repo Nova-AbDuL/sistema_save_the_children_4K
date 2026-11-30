@@ -1,0 +1,220 @@
+# Modelo de la tabla voluntario
+
+from modelo import documento_modelo, falta_modelo
+from modelo import detalle_modelo
+from modelo.conexion import conectar
+
+
+def registrar(d, documentos):
+    """Crea la cuenta, el perfil y los documentos en una sola transacción
+    O se guarda todo o no se guarda nada
+    d es un diccionario con los datos ya validados"""
+    sql_usuario = """
+        INSERT INTO usuario
+            (id_rol, usuario, contrasena, cedula, extension_cedula, nombres, apellido_paterno,
+             apellido_materno, telefono, correo)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """
+    sql_voluntario = """
+        INSERT INTO voluntario
+            (id_usuario, estado, fecha_nacimiento, genero, direccion, ocupacion,
+             contacto_emergencia, telefono_emergencia)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    """
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        cursor.execute(sql_usuario, (
+            d["id_rol"], d["usuario"], d["contrasena"], d["cedula"], d["extension"], d["nombres"],
+            d["apellido_paterno"], d["apellido_materno"], d["telefono"], d["correo"],
+        ))
+        id_usuario = cursor.lastrowid
+        cursor.execute(sql_voluntario, (
+            id_usuario, d["estado"], d["fecha_nacimiento"], d["genero"], d["direccion"],
+            d["ocupacion"], d["contacto_emergencia"], d["telefono_emergencia"],
+        ))
+        documento_modelo.insertar(cursor, id_usuario, documentos, False)
+        conexion.commit()
+    except Exception:
+        conexion.rollback()  # deshace el INSERT de usuario si el de voluntario falló
+        raise
+    finally:
+        conexion.close()
+
+
+def obtener_perfil(id_voluntario):
+    """Todos los datos del voluntario y su cuenta para Mi perfil"""
+    sql = """
+        SELECT v.id_voluntario, v.id_usuario, v.estado, u.nombres, u.apellido_paterno, u.apellido_materno,
+               u.cedula, u.extension_cedula, v.fecha_nacimiento, v.genero, u.telefono,
+               v.direccion, v.ocupacion, v.contacto_emergencia, v.telefono_emergencia,
+               v.fecha_registro, v.fecha_aprobacion, u.usuario, u.correo
+        FROM voluntario v
+        JOIN usuario u ON u.id_usuario = v.id_usuario
+        WHERE v.id_voluntario = %s
+    """
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(sql, (id_voluntario,))
+        return cursor.fetchone()
+    finally:
+        conexion.close()
+
+
+def obtener_resumen_horas(id_voluntario):
+    """Actividades realizadas y total de horas de la vista vista_horas_voluntario"""
+    sql = """
+        SELECT actividades_realizadas, total_horas
+        FROM vista_horas_voluntario
+        WHERE id_voluntario = %s
+    """
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(sql, (id_voluntario,))
+        return cursor.fetchone()
+    finally:
+        conexion.close()
+
+
+def listar_horas(id_voluntario):
+    """Actividades a las que asistió y ya tienen hora de salida
+    Las horas se calculan aquí con hora_salida - hora_entrada"""
+    sql = """
+        SELECT a.nombre, a.fecha, s.hora_entrada, s.hora_salida, l.nombre AS lugar,
+               ROUND(TIME_TO_SEC(TIMEDIFF(s.hora_salida, s.hora_entrada)) / 3600, 1) AS horas
+        FROM asistencia s
+        JOIN postulacion p ON p.id_postulacion = s.id_postulacion
+        JOIN actividad a ON a.id_actividad = p.id_actividad
+        JOIN lugar l ON l.id_lugar = a.id_lugar
+        WHERE p.id_voluntario = %s AND s.estado = 'presente' AND s.hora_salida IS NOT NULL
+        ORDER BY a.fecha DESC
+    """
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(sql, (id_voluntario,))
+        return cursor.fetchall()
+    finally:
+        conexion.close()
+
+
+# lo que usa el administrador
+
+def listar_para_admin(estado=None, texto=""):
+    """Lista de voluntarios, estado=None trae todos
+    texto busca en nombre, apellidos y cédula"""
+    sql = """
+        SELECT v.id_voluntario, v.estado, u.nombres, u.apellido_paterno, u.apellido_materno,
+               u.cedula, u.extension_cedula, u.telefono, v.fecha_registro
+        FROM voluntario v
+        JOIN usuario u ON u.id_usuario = v.id_usuario
+        WHERE (%s IS NULL OR v.estado = %s)
+          AND (%s = '' OR CONCAT(u.nombres, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno, ''), ' ', u.cedula)
+                          LIKE CONCAT('%%', %s, '%%'))
+        ORDER BY v.fecha_registro DESC, v.id_voluntario DESC
+    """
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(sql, (estado, estado, texto, texto))
+        return cursor.fetchall()
+    finally:
+        conexion.close()
+
+
+def contar_por_estado():
+    """Cuenta los voluntarios por estado"""
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("SELECT estado, COUNT(*) FROM voluntario GROUP BY estado")
+        return {estado: cantidad for estado, cantidad in cursor.fetchall()}
+    finally:
+        conexion.close()
+
+
+def contar_postulaciones_vigentes(id_voluntario):
+    """Postulaciones pendientes o aceptadas de actividades programadas"""
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("""
+            SELECT COUNT(*) FROM postulacion p JOIN actividad a ON a.id_actividad = p.id_actividad
+            WHERE p.id_voluntario = %s AND p.estado IN ('pendiente', 'aceptada') AND a.estado = 'programada'
+        """, (id_voluntario,))
+        return cursor.fetchone()[0]
+    finally:
+        conexion.close()
+
+
+def cambiar_estado(id_voluntario, estado_esperado, estado_nuevo, cuenta_activa, id_admin_decide,
+                   id_usuario_admin, accion, detalle):
+    """Cambia el estado del voluntario, activa o desactiva su cuenta y anota la bitácora
+    Si pasa a inactivo sus postulaciones de actividades programadas pasan a cancelada
+    y así se liberan los cupos
+    Todo en una transacción
+    Devuelve False si el voluntario ya no estaba en el estado esperado"""
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        # COALESCE, si id_admin_decide es None se deja el administrador que ya estaba
+        cursor.execute("""
+            UPDATE voluntario
+            SET estado = %s, id_admin_aprueba = COALESCE(%s, id_admin_aprueba)
+            WHERE id_voluntario = %s AND estado = %s
+        """, (estado_nuevo, id_admin_decide, id_voluntario, estado_esperado))
+        if cursor.rowcount == 0:
+            conexion.rollback()
+            return False
+        cursor.execute("""
+            UPDATE usuario u
+            JOIN voluntario v ON v.id_usuario = u.id_usuario
+            SET u.activo = %s
+            WHERE v.id_voluntario = %s
+        """, (cuenta_activa, id_voluntario))
+        if estado_nuevo == "inactivo":
+            cursor.execute("""
+                UPDATE postulacion p JOIN actividad a ON a.id_actividad = p.id_actividad
+                SET p.estado = 'cancelada', p.observacion = 'El voluntario fue dado de baja'
+                WHERE p.id_voluntario = %s AND p.estado IN ('pendiente', 'aceptada') AND a.estado = 'programada'
+            """, (id_voluntario,))
+        detalle_modelo.anotar(cursor, id_usuario_admin, accion, "voluntario", id_voluntario, detalle,
+                              [("estado", estado_esperado, estado_nuevo)])
+        conexion.commit()
+        return True
+    except Exception:
+        conexion.rollback()
+        raise
+    finally:
+        conexion.close()
+
+
+def reactivar(id_voluntario, id_admin, motivo, detalle):
+    """Reactiva a un voluntario dado de baja
+    Vuelve a aprobado, su cuenta se activa y sus faltas vigentes quedan anuladas
+    Guarda la reactivación con su motivo, todo en una transacción
+    Devuelve la cantidad de faltas anuladas o None si ya no estaba inactivo"""
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("UPDATE voluntario SET estado = 'aprobado' WHERE id_voluntario = %s AND estado = 'inactivo'",
+                       (id_voluntario,))
+        if cursor.rowcount == 0:
+            conexion.rollback()
+            return None
+        cursor.execute("""
+            UPDATE usuario u JOIN voluntario v ON v.id_usuario = u.id_usuario
+            SET u.activo = 1 WHERE v.id_voluntario = %s
+        """, (id_voluntario,))
+        anuladas = falta_modelo.anular_faltas(cursor, id_voluntario, id_admin, motivo, True)
+        detalle_modelo.anotar(cursor, id_admin, "Reactivar voluntario", "voluntario", id_voluntario, detalle,
+                              [("estado", "inactivo", "aprobado"), ("faltas vigentes", anuladas, 0)])
+        conexion.commit()
+        return anuladas
+    except Exception:
+        conexion.rollback()
+        raise
+    finally:
+        conexion.close()
