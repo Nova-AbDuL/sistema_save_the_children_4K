@@ -36,9 +36,9 @@ def listar(id_usuario=None, accion=None, desde="", hasta="", texto=""):
         FROM bitacora b JOIN usuario u ON u.id_usuario = b.id_usuario
         WHERE (%s IS NULL OR b.id_usuario = %s)
           AND (%s IS NULL OR b.accion = %s)
-          AND (%s = '' OR DATE(b.fecha) >= %s)
-          AND (%s = '' OR DATE(b.fecha) <= %s)
+          AND (%s IS NULL OR DATE(b.fecha) >= %s)
+          AND (%s IS NULL OR DATE(b.fecha) <= %s)
           AND (%s = '' OR b.detalle LIKE CONCAT('%%', %s, '%%'))
         ORDER BY b.fecha DESC, b.id_bitacora DESC
         LIMIT %s
-    """, (id_usuario, id_usuario, accion, accion, desde, desde, hasta, hasta, texto, texto, LIMITE))
+    """, (id_usuario, id_usuario, accion, accion, desde or None, desde or None, hasta or None, hasta or None, texto, texto, LIMITE))

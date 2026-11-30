@@ -30,10 +30,10 @@ def horas_por_voluntario(desde, hasta):
         JOIN postulacion p ON p.id_voluntario = v.id_voluntario AND p.estado = 'aceptada'
         JOIN actividad ac ON ac.id_actividad = p.id_actividad
         JOIN asistencia a ON a.id_postulacion = p.id_postulacion
-        WHERE (%s = '' OR ac.fecha >= %s) AND (%s = '' OR ac.fecha <= %s)
+        WHERE (%s IS NULL OR ac.fecha >= %s) AND (%s IS NULL OR ac.fecha <= %s)
         GROUP BY v.id_voluntario, u.nombres, u.apellido_paterno, u.apellido_materno, u.cedula
         ORDER BY horas DESC, nombre
-    """, (desde, desde, hasta, hasta))
+    """, (desde or None, desde or None, hasta or None, hasta or None))
 
 
 def participacion_por_actividad(desde, hasta):
@@ -48,10 +48,10 @@ def participacion_por_actividad(desde, hasta):
         FROM actividad ac
         LEFT JOIN postulacion p ON p.id_actividad = ac.id_actividad AND p.estado = 'aceptada'
         LEFT JOIN asistencia a ON a.id_postulacion = p.id_postulacion
-        WHERE (%s = '' OR ac.fecha >= %s) AND (%s = '' OR ac.fecha <= %s)
+        WHERE (%s IS NULL OR ac.fecha >= %s) AND (%s IS NULL OR ac.fecha <= %s)
         GROUP BY ac.id_actividad, ac.nombre, ac.fecha, ac.estado, ac.cupo
         ORDER BY ac.fecha DESC, ac.nombre
-    """, (desde, desde, hasta, hasta))
+    """, (desde or None, desde or None, hasta or None, hasta or None))
 
 
 def donaciones_dinero(desde, hasta):
@@ -60,10 +60,10 @@ def donaciones_dinero(desde, hasta):
         SELECT DATE_FORMAT(fecha, '%%Y-%%m') AS mes, moneda, COUNT(*) AS cantidad, SUM(monto) AS total
         FROM donacion
         WHERE tipo = 'dinero' AND estado = 'confirmada'
-          AND (%s = '' OR fecha >= %s) AND (%s = '' OR fecha <= %s)
+          AND (%s IS NULL OR fecha >= %s) AND (%s IS NULL OR fecha <= %s)
         GROUP BY mes, moneda
         ORDER BY mes DESC, moneda
-    """, (desde, desde, hasta, hasta))
+    """, (desde or None, desde or None, hasta or None, hasta or None))
 
 
 def donaciones_especie(desde, hasta):
@@ -75,10 +75,10 @@ def donaciones_especie(desde, hasta):
                COALESCE(SUM(estado_recojo IN ('solicitado', 'asignado')), 0) AS por_recoger
         FROM donacion
         WHERE tipo <> 'dinero' AND estado = 'confirmada'
-          AND (%s = '' OR fecha >= %s) AND (%s = '' OR fecha <= %s)
+          AND (%s IS NULL OR fecha >= %s) AND (%s IS NULL OR fecha <= %s)
         GROUP BY tipo
         ORDER BY cantidad DESC
-    """, (desde, desde, hasta, hasta))
+    """, (desde or None, desde or None, hasta or None, hasta or None))
 
 
 def anotar_bitacora(id_usuario, accion, detalle):
