@@ -57,7 +57,7 @@ def participacion_por_actividad(desde, hasta):
 def donaciones_dinero(desde, hasta):
     """Solo las confirmadas, por mes y moneda"""
     return _consultar("""
-        SELECT DATE_FORMAT(fecha, '%%Y-%%m') AS mes, moneda, COUNT(*) AS cantidad, SUM(monto) AS total
+        SELECT CONCAT(YEAR(fecha), '-', LPAD(MONTH(fecha), 2, '0')) AS mes, moneda, COUNT(*) AS cantidad, SUM(monto) AS total
         FROM donacion
         WHERE tipo = 'dinero' AND estado = 'confirmada'
           AND (%s IS NULL OR fecha >= %s) AND (%s IS NULL OR fecha <= %s)
