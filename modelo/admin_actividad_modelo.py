@@ -163,7 +163,7 @@ def contar_sin_salida(id_actividad):
 
 def cambiar_estado(id_actividad, estado_esperado, estado_nuevo, id_usuario, accion, detalle):
     #Cambia la actividad de un estado a otro
-    Devuelve False si ya no estaba en el estado esperado
+    #Devuelve False si ya no estaba en el estado esperado
     conexion = conectar()
     try:
         cursor = conexion.cursor()
