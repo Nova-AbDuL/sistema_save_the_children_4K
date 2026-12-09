@@ -1,7 +1,5 @@
-# Vista del módulo Reportes del administrador
-# Se elige el reporte y el período opcional, se ve la tabla con su resumen
-# y se puede guardar como CSV
-# Solo dibuja
+# VISTA del módulo "Reportes" del administrador: se elige el reporte, el período (opcional),
+# se ve la tabla con su resumen y se puede guardar como archivo CSV. Solo dibuja.
 
 import tkinter as tk
 from tkinter import filedialog, ttk
@@ -9,6 +7,7 @@ from tkinter import filedialog, ttk
 import config
 from utilidades import tema
 from utilidades.componentes import Tarjeta, boton_pequeno
+from utilidades.graficos import Grafico
 from utilidades.widgets import mostrar_respuesta
 
 
@@ -44,8 +43,13 @@ class ReportesVista(tk.Frame):
         boton_pequeno(periodo, "Limpiar período", self._limpiar, "borde").pack(side="left", pady=(14, 0))
         boton_pequeno(periodo, "Guardar como CSV", self._exportar, "borde").pack(side="right", pady=(14, 0))
 
+        # Gráfico (solo los reportes que lo traen; para los demás se oculta)
+        self.grafico = Grafico(self, alto=270)
+        self.grafico_visible = False
+
         tarjeta = Tarjeta(self, relleno=10)
         tarjeta.pack(fill="both", expand=True, padx=28, pady=(12, 0))
+        self.tarjeta = tarjeta
         self.tabla = ttk.Treeview(tarjeta.interior, show="headings", selectmode="browse")
         barra = ttk.Scrollbar(tarjeta.interior, orient="vertical", command=self.tabla.yview)
         self.tabla.configure(yscrollcommand=barra.set)
@@ -96,12 +100,23 @@ class ReportesVista(tk.Frame):
         for fila in d["filas"]:
             self.tabla.insert("", "end", values=fila)
         self.resumen.config(text=d["resumen"])
+        self._mostrar_grafico(d.get("grafico"))
+
+    def _mostrar_grafico(self, spec):
+        if spec:
+            if not self.grafico_visible:
+                self.grafico.pack(fill="x", padx=28, pady=(12, 0), before=self.tarjeta)
+                self.grafico_visible = True
+            self.grafico.mostrar(spec)
+        elif self.grafico_visible:
+            self.grafico.pack_forget()
+            self.grafico_visible = False
 
     def _exportar(self):
         ruta = filedialog.asksaveasfilename(parent=self, title="Guardar reporte", defaultextension=".csv",
                                             initialfile=self.controlador.nombre_sugerido(self.clave),
                                             filetypes=[("Archivo CSV", "*.csv")])
-        if not ruta:  # canceló
+        if not ruta:        # canceló
             return
         mostrar_respuesta(self.controlador.exportar(self.clave, self.caja_desde.get(), self.caja_hasta.get(), ruta),
                           self)

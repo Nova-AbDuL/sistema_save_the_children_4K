@@ -1,64 +1,32 @@
-# Ventanas del módulo Actividades del administrador
-# VentanaActividad es el formulario para crear o editar una actividad
-# VentanaLugar es el formulario para agregar un lugar nuevo
-# Solo dibujan, las validaciones están en el controlador
+# Ventanitas del módulo Actividades del administrador:
+#   VentanaActividad -> formulario para crear o editar una actividad
+#   VentanaLugar     -> formulario para agregar un lugar nuevo
+# Solo dibujan: las validaciones y las reglas están en el controlador.
 
 import os
-import re
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
 import config
 from utilidades import tema
 from utilidades.componentes import ZonaDesplazable, boton_pequeno, enlace
-from utilidades.widgets import CampoLinea, CampoLista, CampoTexto, mostrar_respuesta
+from utilidades.widgets import CampoFecha, CampoHora, CampoLinea, CampoLista, CampoTexto, mostrar_respuesta
 from vista.ventanas_voluntario import VentanaBase
 
 
 def _poner(campo, valor):
-    """Escribe un valor en un campo, sirve para los de texto y las listas"""
+    """Escribe un valor en un campo (sirve para los de texto y para las listas)."""
     if isinstance(campo, CampoLista):
         campo.lista.set(valor)
-    elif isinstance(campo, CampoTexto):
+    elif hasattr(campo, "poner"):        # texto de varias líneas, fecha
         campo.poner(valor)
     else:
         campo.entrada.delete(0, "end")
         campo.entrada.insert(0, valor)
 
 
-def _formatear(campo, evento, patron_separado):
-    """Pone la barra o los dos puntos solos mientras se escriben números"""
-    if evento.keysym in ("BackSpace", "Delete"):
-        return False
-    entrada = campo.entrada
-    texto = entrada.get()
-    if not re.fullmatch(r"[0-9/:]*", texto):
-        return False
-    nuevo = patron_separado(re.sub(r"[^0-9]", "", texto))
-    if nuevo != texto:
-        entrada.delete(0, "end")
-        entrada.insert(0, nuevo)
-        return True
-    return False
-
-
-def _con_barras(digitos):
-    digitos = digitos[:8]
-    nuevo = digitos[:2]
-    if len(digitos) > 2:
-        nuevo += "/" + digitos[2:4]
-    if len(digitos) > 4:
-        nuevo += "/" + digitos[4:8]
-    return nuevo
-
-
-def _con_dos_puntos(digitos):
-    digitos = digitos[:4]
-    return digitos[:2] + (":" + digitos[2:] if len(digitos) > 2 else "")
-
-
 class _FormularioBase(VentanaBase):
-    """Parte común, título, zona con scroll para los campos y botones abajo"""
+    """Parte común: título, zona con scroll para los campos y botones abajo."""
 
     def __init__(self, padre, controlador, titulo, ancho, alto):
         super().__init__(padre, titulo, ancho, alto)
@@ -106,11 +74,29 @@ class _FormularioBase(VentanaBase):
         self.campos[nombre] = campo
         return campo
 
+    def _fecha(self, padre, nombre, titulo, minimo, maximo, al_elegir=None):
+        """Fecha con calendario: no se escribe y no deja elegir días fuera del rango."""
+        campo = CampoFecha(padre, titulo, minimo, maximo, margen=0)
+        campo.enlazar("<<ComboboxSelected>>", lambda e, n=nombre: self._revisar(n))
+        if al_elegir:
+            campo.enlazar("<<ComboboxSelected>>", al_elegir)
+        self.campos[nombre] = campo
+        return campo
+
+    def _hora(self, padre, nombre, titulo, al_elegir=None):
+        """Lista de horas: el controlador dice cuáles se ofrecen."""
+        campo = CampoHora(padre, titulo, [], margen=0)
+        campo.enlazar("<<ComboboxSelected>>", lambda e, n=nombre: self._revisar(n))
+        if al_elegir:
+            campo.enlazar("<<ComboboxSelected>>", al_elegir)
+        self.campos[nombre] = campo
+        return campo
+
     def _valores(self):
         return {nombre: campo.get() for nombre, campo in self.campos.items()}
 
     def _revisar(self, nombre, escribiendo=False):
-        """Muestra u oculta el error de un campo, los vacíos se avisan al guardar"""
+        """Muestra u oculta el error de un campo. Los vacíos se avisan al guardar."""
         campo = self.campos[nombre]
         if campo.get().strip() == "":
             campo.sin_error()
@@ -134,8 +120,8 @@ class _FormularioBase(VentanaBase):
 
 class VentanaActividad(_FormularioBase):
     def __init__(self, padre, controlador, al_guardar, id_actividad=None, valores=None):
-        """id_actividad=None crea una actividad nueva y con id edita esa
-        al_guardar(id) se llama cuando se guardó bien"""
+        """id_actividad=None crea una actividad nueva; con id, edita esa (valores = datos actuales).
+        al_guardar(id) se llama cuando se guardó bien."""
         titulo = "Nueva actividad" if id_actividad is None else "Editar actividad"
         super().__init__(padre, controlador, titulo, 700, 680)
         self.id_actividad = id_actividad
@@ -157,15 +143,13 @@ class VentanaActividad(_FormularioBase):
         enlace(der, "+ Agregar un lugar nuevo", self._nuevo_lugar, fondo=config.BLANCO).pack(anchor="w", pady=(4, 0))
 
         izq, der = self._par(c)
-        self._campo(izq, "fecha", "FECHA (DD/MM/AAAA)").enlazar(
-            "<KeyRelease>", lambda e: _formatear(self.campos["fecha"], e, _con_barras))
+        minimo, maximo = controlador.rango_fecha()
+        self._fecha(izq, "fecha", "FECHA", minimo, maximo, self._al_cambiar_fecha)
         self._campo(der, "cupo", "CUPO (VOLUNTARIOS)")
 
         izq, der = self._par(c)
-        self._campo(izq, "hora_inicio", "HORA DE INICIO (HH:MM)").enlazar(
-            "<KeyRelease>", lambda e: _formatear(self.campos["hora_inicio"], e, _con_dos_puntos))
-        self._campo(der, "hora_fin", "HORA DE FIN (HH:MM)").enlazar(
-            "<KeyRelease>", lambda e: _formatear(self.campos["hora_fin"], e, _con_dos_puntos))
+        self._hora(izq, "hora_inicio", "HORA DE INICIO", self._al_cambiar_inicio)
+        self._hora(der, "hora_fin", "HORA DE FIN")
 
         # Foto (opcional)
         tk.Label(c, text="FOTO (OPCIONAL, JPG O PNG)", font=tema.f(8, "bold"), fg=config.GRIS,
@@ -184,10 +168,29 @@ class VentanaActividad(_FormularioBase):
                 _poner(campo, valores.get(nombre, ""))
             if valores.get("imagen"):
                 self.texto_foto.config(text=f"Foto actual: {valores['imagen']} (elige otra para cambiarla)")
+        self._actualizar_horas()
 
         boton_pequeno(self.botones, "Guardar" if id_actividad else "Crear actividad", self._guardar).pack(side="right")
         boton_pequeno(self.botones, "Cancelar", self.destroy, "borde").pack(side="right", padx=(0, 10))
         self.campos["nombre"].enfocar()
+
+    # ---------- Fecha y horas (las listas de horas las decide el controlador) ----------
+    def _actualizar_horas(self):
+        """Pide al controlador las horas permitidas para la fecha y el inicio elegidos."""
+        v = self._valores()
+        horas = self.controlador.horarios(v["fecha"], v["hora_inicio"])
+        self.campos["hora_inicio"].opciones(horas["inicio"])
+        horas = self.controlador.horarios(v["fecha"], self.campos["hora_inicio"].get())
+        self.campos["hora_fin"].opciones(horas["fin"])
+
+    def _al_cambiar_fecha(self, evento=None):
+        self._actualizar_horas()
+        for nombre in ("hora_inicio", "hora_fin"):
+            self._revisar(nombre)
+
+    def _al_cambiar_inicio(self, evento=None):
+        self._actualizar_horas()
+        self._revisar("hora_fin")
 
     def _elegir_foto(self):
         ruta = filedialog.askopenfilename(parent=self, title="Elegir foto de la actividad",
@@ -225,7 +228,7 @@ class VentanaActividad(_FormularioBase):
 
 class VentanaLugar(_FormularioBase):
     def __init__(self, padre, controlador, al_crear):
-        """al_crear(nombre) se llama cuando el lugar se guardó bien"""
+        """al_crear(nombre) se llama cuando el lugar se guardó bien."""
         super().__init__(padre, controlador, "Nuevo lugar", 480, 560)
         self.al_crear = al_crear
         c = self.cuerpo

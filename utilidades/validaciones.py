@@ -1,8 +1,9 @@
-# Validaciones de los campos de los formularios
-# Cada función recibe lo que escribió el usuario y devuelve dos cosas:
-# (valor_limpio, mensaje_de_error)
-# Si todo está bien el mensaje es vacío
-# No usan tkinter ni la base de datos
+# Validaciones de cada campo de los formularios.
+#
+# Cada función recibe lo que escribió el usuario y devuelve DOS cosas:
+#     (valor_limpio, mensaje_de_error)
+# Si todo está bien, el mensaje es "" (texto vacío).
+# Estas funciones no usan tkinter ni la base de datos, así que se pueden probar solas.
 
 import re
 from decimal import Decimal
@@ -11,7 +12,7 @@ from datetime import date, datetime
 import config
 
 LETRAS = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ"
-# Letras separadas por espacio, guion o apóstrofe
+# Letras separadas por espacio, guion o apóstrofe (ej: "Maria Elena", "De la Cruz", "D'Angelo")
 _SOLO_LETRAS = re.compile(rf"^[{LETRAS}]+(?:[ '\-][{LETRAS}]+)*$")
 _USUARIO = re.compile(r"^[A-Za-z0-9_]+$")
 _CORREO = re.compile(r"^[a-z0-9._%+\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.[a-z]{2,}$")
@@ -19,21 +20,23 @@ _DIRECCION = re.compile(rf"^[{LETRAS}0-9 .,#°/\-()]+$")
 
 
 class Incompleto(str):
-    """Mensaje de un error que puede ser porque todavía está escribiendo
-    No se muestra mientras escribe, sí al salir del campo y al guardar"""
+    """Mensaje de un error que puede ser solo porque la persona todavía está escribiendo
+    (por ejemplo "debe tener 8 dígitos" cuando lleva 3). Mientras escribe no se muestra;
+    sí se muestra al salir del campo y al presionar el botón de guardar."""
 
 
 def limpiar(texto):
-    """Quita espacios de los lados y deja un solo espacio entre palabras"""
+    """Quita espacios de los lados y deja un solo espacio entre palabras."""
     return " ".join(texto.split())
 
 
-# textos con letras
+# ---------------------------------------------------------------- textos con letras
 
 def validar_letras(texto, pedir, sujeto, plural, minimo, maximo, formato="titulo"):
-    """Para nombres, apellidos, ciudad, etc, solo letras y espacios
-    pedir y sujeto son para armar los mensajes
-    formato titulo pone cada palabra con mayúscula y oracion solo la primera"""
+    """Para nombres, apellidos, ciudad, etc.: solo letras y espacios.
+    pedir  -> "tus nombres"           (para "Escribe tus nombres.")
+    sujeto -> "Los nombres"           (para "Los nombres no pueden tener números.")
+    formato "titulo" pone cada palabra con mayúscula; "oracion" solo la primera."""
     texto = limpiar(texto)
     puede = "pueden" if plural else "puede"
     debe = "deben" if plural else "debe"
@@ -80,7 +83,7 @@ def validar_contacto_emergencia(texto):
     return valor, error
 
 
-# cuenta
+# ---------------------------------------------------------------- cuenta
 
 def validar_usuario(texto):
     texto = texto.strip()
@@ -113,7 +116,7 @@ def validar_correo(texto):
 
 
 def validar_contrasena(texto):
-    """No se le quitan los espacios"""
+    """No se le quitan espacios: lo que escribió es lo que vale."""
     if texto == "":
         return "", "Escribe una contraseña."
     if " " in texto:
@@ -122,7 +125,7 @@ def validar_contrasena(texto):
         return texto, Incompleto("La contraseña debe tener al menos 8 caracteres.")
     if len(texto) > 50:
         return texto, "La contraseña no puede pasar de 50 caracteres."
-    if len(texto.encode("utf-8")) > 72:  # bcrypt solo lee los primeros 72 bytes
+    if len(texto.encode("utf-8")) > 72:   # bcrypt solo lee los primeros 72 bytes
         return texto, "La contraseña es muy larga: usa menos tildes o símbolos especiales."
     if not any(c.isalpha() for c in texto):
         return texto, Incompleto("La contraseña debe tener al menos una letra.")
@@ -136,13 +139,13 @@ def validar_repetir_contrasena(clave, repetida):
         return "", "Repite tu contraseña."
     if clave != repetida:
         mensaje = "Las contraseñas no coinciden."
-        if clave.startswith(repetida):  # todavía la está escribiendo
+        if clave.startswith(repetida):   # todavía la está escribiendo
             mensaje = Incompleto(mensaje)
         return repetida, mensaje
     return repetida, ""
 
 
-# datos personales
+# ---------------------------------------------------------------- datos personales
 
 def validar_cedula(texto):
     texto = texto.strip()
@@ -157,7 +160,7 @@ def validar_cedula(texto):
 
 
 def validar_opcion(valor, opciones, pedir):
-    """Para listas desplegables, tiene que elegir una opción"""
+    """Para listas desplegables: tiene que haber elegido una opción de la lista."""
     if valor not in opciones:
         return "", f"Selecciona {pedir}."
     return valor, ""
@@ -169,14 +172,14 @@ def calcular_edad(nacimiento, hoy=None):
 
 
 def validar_fecha_nacimiento(texto, hoy=None):
-    """Acepta DD/MM/AAAA y la devuelve como AAAA-MM-DD para MySQL"""
+    """Acepta DD/MM/AAAA. Si está bien, devuelve la fecha como AAAA-MM-DD (formato de MySQL)."""
     hoy = hoy or date.today()
     texto = texto.strip()
     if texto == "":
-        return "", "Escribe tu fecha de nacimiento (DD/MM/AAAA)."
+        return "", "Elige tu fecha de nacimiento (día, mes y año)."
     if not re.fullmatch(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", texto):
         mensaje = "Usa el formato DD/MM/AAAA. Ejemplo: 25/03/2001."
-        if re.fullmatch(r"[0-9/]*", texto):  # solo números y barras, todavía está escribiendo
+        if re.fullmatch(r"[0-9/]*", texto):   # solo números y barras: todavía la está escribiendo
             mensaje = Incompleto(mensaje)
         return texto, mensaje
     try:
@@ -194,7 +197,7 @@ def validar_fecha_nacimiento(texto, hoy=None):
 
 
 def validar_telefono(texto, pedir="tu teléfono"):
-    """Celular de Bolivia, 8 dígitos que empiezan con 6 o 7"""
+    """Celular boliviano: 8 dígitos que empiezan con 6 o 7. Acepta espacios y +591."""
     limpio = texto.replace(" ", "")
     if limpio.startswith("+591"):
         limpio = limpio[4:]
@@ -225,7 +228,7 @@ def validar_direccion(texto, pedir="tu dirección"):
     return texto, ""
 
 
-# actividades y lugares
+# ---------------------------------------------------------------- actividades y lugares
 
 _TEXTO_LIBRE = re.compile(rf"^[{LETRAS}0-9 .,:;'\-()¡!¿?/#&]+$")
 
@@ -257,11 +260,11 @@ def validar_descripcion(texto):
 
 
 def validar_fecha_actividad(texto, hoy=None):
-    """Fecha desde hoy hasta dentro de 2 años"""
+    """DD/MM/AAAA, desde hoy hasta dentro de 2 años. Devuelve AAAA-MM-DD."""
     hoy = hoy or date.today()
     texto = texto.strip()
     if texto == "":
-        return "", "Escribe la fecha (DD/MM/AAAA)."
+        return "", "Elige la fecha."
     if not re.fullmatch(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", texto):
         mensaje = "Usa el formato DD/MM/AAAA. Ejemplo: 05/12/2026."
         if re.fullmatch(r"[0-9/]*", texto):
@@ -279,7 +282,7 @@ def validar_fecha_actividad(texto, hoy=None):
 
 
 def validar_hora(texto, pedir="la hora"):
-    """Hora en formato de 24 horas"""
+    """HH:MM en formato de 24 horas. Devuelve "HH:MM"."""
     texto = texto.strip()
     if texto == "":
         return "", f"Escribe {pedir} (HH:MM)."
@@ -322,7 +325,7 @@ def validar_nombre_lugar(texto):
 
 
 def validar_referencia(texto):
-    """La referencia es opcional"""
+    """La referencia es opcional: vacío está bien."""
     texto = limpiar(texto)
     if texto == "":
         return "", ""
@@ -333,13 +336,13 @@ def validar_referencia(texto):
     return texto, ""
 
 
-# donaciones
+# ---------------------------------------------------------------- donaciones
 
 MONTO_MAXIMO = 1000000
 
 
 def validar_ci_nit(texto, tipo_donante):
-    """Persona: cédula de 6 a 8 dígitos, empresa: NIT de 7 a 12 dígitos"""
+    """Persona: cédula (6 a 8 dígitos). Empresa: NIT (7 a 12 dígitos). Solo números."""
     texto = texto.strip()
     es_empresa = tipo_donante == "empresa"
     nombre = "NIT" if es_empresa else "cédula"
@@ -369,14 +372,14 @@ def validar_razon_social(texto):
 
 
 def validar_apellido_materno_opcional(texto):
-    """En los donantes el apellido materno puede estar vacío"""
+    """En los donantes el apellido materno puede quedar vacío."""
     if limpiar(texto) == "":
         return "", ""
     return validar_apellido_materno(texto)
 
 
 def validar_telefono_donante(texto):
-    """Celular de 8 dígitos o fijo de 7 dígitos"""
+    """Celular (8 dígitos que empiezan con 6 o 7) o fijo (7 dígitos que empiezan con 2, 3 o 4)."""
     limpio = texto.replace(" ", "")
     if limpio.startswith("+591"):
         limpio = limpio[4:]
@@ -398,9 +401,8 @@ def validar_telefono_donante(texto):
 
 
 def validar_monto(texto):
-    """Acepta 150, 150.5 o 150,50
-    Mayor que 0, hasta 2 decimales y máximo 1.000.000
-    Devuelve el monto como Decimal"""
+    """Acepta 150, 150.5 o 150,50. Mayor que 0, con hasta 2 decimales y máximo 1.000.000.
+    Devuelve el monto como Decimal."""
     texto = texto.strip().replace(",", ".")
     if texto == "":
         return "", "Escribe el monto."
@@ -443,7 +445,7 @@ def validar_descripcion_especie(texto):
 
 
 def validar_observacion_donacion(texto):
-    """Opcional"""
+    """Opcional: vacío está bien."""
     texto = limpiar(texto)
     if texto == "":
         return "", ""
@@ -455,10 +457,10 @@ def validar_observacion_donacion(texto):
 
 
 def _leer_fecha(texto):
-    """Convierte DD/MM/AAAA a fecha"""
+    """DD/MM/AAAA -> (date, "") o (None, error)."""
     texto = texto.strip()
     if texto == "":
-        return None, "Escribe la fecha (DD/MM/AAAA)."
+        return None, "Elige la fecha."
     if not re.fullmatch(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", texto):
         mensaje = "Usa el formato DD/MM/AAAA. Ejemplo: 05/12/2026."
         return None, Incompleto(mensaje) if re.fullmatch(r"[0-9/]*", texto) else mensaje
@@ -469,7 +471,7 @@ def _leer_fecha(texto):
 
 
 def validar_fecha_donacion(texto, hoy=None):
-    """Fecha de la donación, no puede ser futura ni de hace más de 1 año"""
+    """Fecha en que llegó la donación: no puede ser futura ni de hace más de 1 año."""
     hoy = hoy or date.today()
     fecha, error = _leer_fecha(texto)
     if error:
@@ -482,7 +484,7 @@ def validar_fecha_donacion(texto, hoy=None):
 
 
 def validar_fecha_recojo(texto, hoy=None):
-    """Día en que se recoge la donación, desde hoy hasta 90 días"""
+    """Día en que se recoge la donación: desde hoy hasta 90 días."""
     hoy = hoy or date.today()
     fecha, error = _leer_fecha(texto)
     if error:
@@ -494,10 +496,10 @@ def validar_fecha_recojo(texto, hoy=None):
     return fecha.isoformat(), ""
 
 
-# filtros de fecha
+# ---------------------------------------------------------------- filtros de fecha
 
 def validar_fecha_filtro(texto):
-    """Fecha opcional para filtrar"""
+    """Fecha opcional para filtrar (DD/MM/AAAA). Vacío está bien. Devuelve AAAA-MM-DD."""
     if texto.strip() == "":
         return "", ""
     fecha, error = _leer_fecha(texto)

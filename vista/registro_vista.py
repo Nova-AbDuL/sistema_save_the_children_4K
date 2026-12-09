@@ -1,30 +1,30 @@
-# Vista del registro de voluntarios, el formulario
-# Muestra el error de cada campo debajo en rojo
-# No valida nada por su cuenta, le pregunta al controlador
+# VISTA del registro de voluntarios: el formulario.
+# Muestra el error de cada campo debajo de él, en rojo. No valida nada por su cuenta:
+# le pregunta al controlador.
 
-import re
 import tkinter as tk
 from tkinter import messagebox
 
 import config
-from utilidades.widgets import AreaDesplazable, CampoArchivo, CampoLinea, CampoLista, boton, mostrar_respuesta
+from utilidades.widgets import (AreaDesplazable, CampoArchivo, CampoFechaLista, CampoLinea, CampoLista, boton,
+                                mostrar_respuesta)
 
 
 class RegistroVista(tk.Frame):
     def __init__(self, ventana, controlador, al_volver, al_terminar):
-        """controlador es el RegistroControlador
-        al_volver se llama al presionar Volver
-        al_terminar se llama cuando el registro se guardó bien"""
+        """controlador: el RegistroControlador.
+        al_volver: se llama al presionar "Volver".
+        al_terminar: se llama cuando el registro se guardó bien."""
         super().__init__(ventana, bg=config.BLANCO)
         self.controlador = controlador
         self.al_volver = al_volver
         self.al_terminar = al_terminar
-        self.campos = {}  # nombre del campo a CampoLinea o CampoLista
-        self.documentos = {}  # tipo de documento a CampoArchivo
+        self.campos = {}        # nombre del campo -> CampoLinea o CampoLista
+        self.documentos = {}    # tipo de documento -> CampoArchivo
         self.guardando = False  # evita guardar dos veces si hacen doble clic
         self.dibujar()
 
-    # dibujo
+    # ------------------------------------------------------------ dibujo
 
     def dibujar(self):
         # Barra roja de arriba
@@ -55,7 +55,7 @@ class RegistroVista(tk.Frame):
         derecha = tk.Frame(columnas, bg=config.BLANCO)
         derecha.grid(row=0, column=1, sticky="new", padx=(22, 0))
 
-        # Columna izquierda, cuenta y datos personales
+        # ---- Columna izquierda: cuenta y datos personales
         self._seccion(izquierda, "DATOS DE LA CUENTA")
         self._campo(izquierda, "usuario", "USUARIO")
         self._campo(izquierda, "correo", "CORREO ELECTRÓNICO")
@@ -67,14 +67,16 @@ class RegistroVista(tk.Frame):
         self._campo(a, "apellido_paterno", "APELLIDO PATERNO")
         self._campo(b, "apellido_materno", "APELLIDO MATERNO")
 
-        # Columna derecha, documento, contacto y emergencia
+        # ---- Columna derecha: documento, contacto y emergencia
         self._seccion(derecha, "DOCUMENTO Y CONTACTO")
         a, b = self._par(derecha, pesos=(2, 1))
         self._campo(a, "cedula", "CÉDULA DE IDENTIDAD")
         self._lista(b, "extension", "EXTENSIÓN", self.controlador.EXTENSIONES)
-        a, b = self._par(derecha)
-        self._campo(a, "fecha_nacimiento", "FECHA DE NACIMIENTO (DD/MM/AAAA)")
-        self._lista(b, "genero", "GÉNERO", list(self.controlador.GENEROS))
+        anio_min, anio_max = self.controlador.anios_nacimiento()
+        campo = CampoFechaLista(derecha, "FECHA DE NACIMIENTO", anio_min, anio_max, margen=0)
+        campo.enlazar("<<ComboboxSelected>>", lambda e: self._revisar("fecha_nacimiento"))
+        self.campos["fecha_nacimiento"] = campo
+        self._lista(derecha, "genero", "GÉNERO", list(self.controlador.GENEROS))
         self._campo(derecha, "telefono", "TELÉFONO")
         self._campo(derecha, "direccion", "DIRECCIÓN (EN LA PAZ)")
         self._campo(derecha, "ocupacion", "OCUPACIÓN")
@@ -87,10 +89,7 @@ class RegistroVista(tk.Frame):
         for tipo, texto, _ in self.controlador.DOCUMENTOS:
             self._documento(derecha, tipo, texto.upper())
 
-        # El formato de la fecha se arregla solo
-        self.campos["fecha_nacimiento"].enlazar("<KeyRelease>", self._formatear_fecha)
-
-        # Si cambian la contraseña o el teléfono se vuelve a revisar el campo que depende de ellos
+        # Si cambian la contraseña o el teléfono, se vuelve a revisar el campo que depende de ellos
         self.campos["clave"].enlazar("<KeyRelease>", lambda e: self._revisar("clave2", escribiendo=True))
         self.campos["telefono"].enlazar("<KeyRelease>", lambda e: self._revisar("telefono_emergencia", escribiendo=True))
 
@@ -107,7 +106,7 @@ class RegistroVista(tk.Frame):
         tk.Frame(padre, height=1, bg=config.GRIS_CLARO).pack(fill="x", pady=(4, 0))
 
     def _par(self, padre, pesos=(1, 1)):
-        """Crea dos columnas dentro de padre, devuelve (izquierda, derecha)"""
+        """Crea dos columnas lado a lado dentro de padre. Devuelve (izquierda, derecha)."""
         fila = tk.Frame(padre, bg=config.BLANCO)
         fila.pack(fill="x")
         fila.columnconfigure(0, weight=pesos[0], uniform="par")
@@ -142,16 +141,16 @@ class RegistroVista(tk.Frame):
         self.campos[nombre] = campo
         return campo
 
-    # validar mientras escriben
+    # ------------------------------------------------------------ validar mientras escriben
 
     def _valores(self):
         return {nombre: campo.get() for nombre, campo in self.campos.items()}
 
     def _revisar(self, nombre, escribiendo=False):
-        """Revisa un campo con el controlador y muestra u oculta su error
-        Mientras escriben solo avisa los errores definitivos
-        Lo incompleto se avisa al salir del campo o al guardar
-        Si está vacío no molesta, los vacíos se avisan al crear la cuenta"""
+        """Revisa un campo con el controlador y muestra u oculta su error.
+        Mientras escriben (escribiendo=True) solo avisa los errores definitivos, como un
+        número en un nombre. Lo incompleto se avisa al salir del campo o al guardar.
+        Si está vacío no molesta: los vacíos se avisan al presionar CREAR MI CUENTA."""
         campo = self.campos[nombre]
         if campo.get().strip() == "":
             campo.sin_error()
@@ -162,27 +161,7 @@ class RegistroVista(tk.Frame):
         else:
             campo.sin_error()
 
-    def _formatear_fecha(self, evento):
-        """Mientras escriben solo números pone las barras de la fecha
-        Si escriben algo raro no se toca y el controlador avisa el error"""
-        if evento.keysym in ("BackSpace", "Delete"):
-            return
-        entrada = self.campos["fecha_nacimiento"].entrada
-        texto = entrada.get()
-        if not re.fullmatch(r"[0-9/]*", texto):
-            return
-        digitos = texto.replace("/", "")[:8]
-        nuevo = digitos[:2]
-        if len(digitos) > 2:
-            nuevo += "/" + digitos[2:4]
-        if len(digitos) > 4:
-            nuevo += "/" + digitos[4:8]
-        if nuevo != texto:
-            entrada.delete(0, "end")
-            entrada.insert(0, nuevo)
-            self._revisar("fecha_nacimiento", escribiendo=True)
-
-    # guardar
+    # ------------------------------------------------------------ guardar
 
     def registrar(self):
         if self.guardando:

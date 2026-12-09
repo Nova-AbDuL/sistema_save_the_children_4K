@@ -1,4 +1,11 @@
-# Controlador de la pantalla pública Quiero donar, no hace falta tener cuenta
+# CONTROLADOR de la pantalla pública "Quiero donar" (no hace falta tener cuenta).
+# Reglas:
+#   - Se piden SIEMPRE los datos del donante, aunque su CI/NIT ya exista. Si existe se usa ese
+#     donante y sus datos guardados NO se muestran ni se cambian (así nadie puede ver ni
+#     modificar datos de otra persona escribiendo su cédula).
+#   - La donación entra "pendiente": un administrador la confirma o la rechaza.
+#   - Cada donante puede tener como máximo 3 donaciones pendientes a la vez.
+# No usa tkinter.
 
 from datetime import date
 
@@ -24,7 +31,7 @@ class DonarControlador:
         self.reglas = ReglasDonacion(es_admin=False)
 
     def abrir_formulario(self):
-        #Carga los métodos de pago activos, datos es una lista de nombres
+        """Carga los métodos de pago activos. datos = lista de nombres."""
         try:
             self.reglas.cargar_metodos()
         except ErrorMySQL as error:
@@ -34,6 +41,9 @@ class DonarControlador:
 
     def campos_visibles(self, valores):
         return self.reglas.campos_visibles(valores)
+
+    def rango_fecha(self, clave):
+        return self.reglas.rango_fecha(clave)
 
     def validar_campo(self, campo, valores, escribiendo=False):
         return self.reglas.validar_campo(campo, valores, escribiendo)

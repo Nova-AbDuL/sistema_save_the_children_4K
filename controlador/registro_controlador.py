@@ -1,9 +1,11 @@
-# Controlador del registro de voluntarios
-# Revisa cada campo, comprueba que usuario, correo y cédula no estén repetidos
-# y manda a guardar
+# CONTROLADOR del registro de voluntarios.
+# Revisa cada campo, comprueba que usuario/correo/cédula no estén repetidos
+# y manda a guardar. No usa tkinter.
 
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError
+
+from datetime import date
 
 import config
 from modelo import usuario_modelo, voluntario_modelo
@@ -11,24 +13,31 @@ from utilidades import documentos, seguridad, validaciones as val
 from utilidades.respuesta import Respuesta
 
 class RegistroControlador:
-    # Orden en que se revisan los campos y se muestran los errores
+    # Orden en que se revisan los campos (y en que se muestran los errores)
     CAMPOS = ["usuario", "correo", "clave", "clave2", "nombres", "apellido_paterno",
               "apellido_materno", "cedula", "extension", "fecha_nacimiento", "genero",
               "telefono", "direccion", "ocupacion", "contacto_emergencia",
               "telefono_emergencia"]
 
-    # Documentos que se piden (clave, texto, obligatorio), la vista los dibuja con esta lista
+    # Documentos que se piden: (clave, texto, obligatorio). La vista los dibuja con esta lista.
     DOCUMENTOS = documentos.TIPOS
 
-    # Opciones de las listas desplegables, la vista las lee de aquí
+    # Opciones de las listas desplegables (la vista las lee de aquí)
     EXTENSIONES = ["LP", "CB", "SC", "OR", "PT", "CH", "TJ", "BE", "PD"]
     GENEROS = {"Masculino": "M", "Femenino": "F"}
 
-    # validación de campos
+    @staticmethod
+    def anios_nacimiento(hoy=None):
+        """(año más antiguo, año más reciente) que ofrece la lista de nacimiento: desde 100 años atrás
+        hasta quien cumple hoy la edad mínima. Son las mismas reglas de validar_fecha_nacimiento."""
+        hoy = hoy or date.today()
+        return hoy.year - 100, hoy.year - config.EDAD_MINIMA
+
+    # ---------------------------------------------------------- validación de campos
 
     def _validar(self, campo, v):
-        #Revisa un campo, v es el diccionario con todo lo escrito
-        #Devuelve (valor_limpio, mensaje_de_error)
+        """Revisa UN campo. v es el diccionario con todo lo que hay escrito.
+        Devuelve (valor_limpio, mensaje_de_error)."""
         if campo == "usuario":
             return val.validar_usuario(v["usuario"])
         if campo == "correo":
@@ -70,22 +79,23 @@ class RegistroControlador:
         return "", ""
 
     def validar_campo(self, campo, valores, escribiendo=False):
-        #Para validar en pantalla, devuelve el mensaje de error o vacío
-        #escribiendo=True es que todavía está escribiendo y no se avisan errores de incompleto
+        """Para validar en pantalla. Devuelve el mensaje de error o "" si está bien.
+        escribiendo=True: la persona todavía está escribiendo, así que no se avisan
+        los errores de "incompleto" (ej. "debe tener 8 dígitos" cuando lleva 3)."""
         error = self._validar(campo, valores)[1]
         if escribiendo and isinstance(error, val.Incompleto):
             return ""
         return error
 
     def validar_documento(self, tipo, ruta):
-        #Revisa el archivo elegido para un documento, devuelve el error o vacío
+        """Revisa el archivo elegido para un documento. Devuelve el error o ""."""
         obligatorio = any(t == tipo and obl for t, _, obl in self.DOCUMENTOS)
         return documentos.revisar(ruta, obligatorio)
 
-    # registrar
+    # ---------------------------------------------------------- registrar
 
     def registrar(self, valores, rutas):
-        #valores son los campos escritos y rutas los archivos elegidos
+        """valores: los campos escritos. rutas: {tipo_de_documento: ruta del archivo elegido}."""
         # 1. Formato de todos los campos
         limpios = {}
         errores = {}
@@ -94,7 +104,7 @@ class RegistroControlador:
             if error:
                 errores[campo] = error
 
-        # Los documentos, los errores se marcan con doc_ más el tipo
+        # Los documentos (los errores se marcan con la clave "doc_" + tipo)
         for tipo, _, obligatorio in self.DOCUMENTOS:
             error = documentos.revisar(rutas.get(tipo, ""), obligatorio)
             if error:
@@ -117,9 +127,9 @@ class RegistroControlador:
         if errores:
             return self._con_errores(errores)
 
-        # 3. Guardar los archivos en la carpeta privada y luego los datos en la base
-        # en una sola transacción
-        # Si la base falla se borra la carpeta para no dejar archivos sueltos
+        # 3. Guardar los archivos en la carpeta privada de la persona y luego los datos en la
+        #    base (usuario + voluntario + documentos en una transacción). Si la base falla,
+        #    se borra la carpeta para no dejar archivos sueltos.
         datos = dict(limpios)
         datos["contrasena"] = seguridad.encriptar(limpios["clave"])
         datos["id_rol"] = config.ROL_VOLUNTARIO
@@ -136,7 +146,7 @@ class RegistroControlador:
             voluntario_modelo.registrar(datos, list(guardados.items()))
         except IntegrityError as error:
             documentos.borrar_carpeta(carpeta)
-            # Pasa si alguien más registró lo mismo en este momento
+            # Pasa si alguien más registró lo mismo justo en este momento
             return self._con_errores(self._repetido(str(error)))
         except ErrorMySQL as error:
             documentos.borrar_carpeta(carpeta)
@@ -146,7 +156,7 @@ class RegistroControlador:
                          "Tu cuenta fue creada. Un administrador revisará tu solicitud.\n"
                          "Mientras tanto ya puedes iniciar sesión con tu usuario.", tipo="info")
 
-    # ayudas
+    # ---------------------------------------------------------- ayudas
 
     def _con_errores(self, errores):
         cantidad = len(errores)
@@ -157,7 +167,7 @@ class RegistroControlador:
         return Respuesta(False, "Revisa tus datos", texto, errores=errores)
 
     def _repetido(self, texto_error):
-        """Averigua qué dato estaba repetido leyendo el mensaje de MySQL"""
+        """Averigua qué dato estaba repetido leyendo el mensaje de MySQL."""
         if "correo" in texto_error:
             return {"correo": "Ya existe una cuenta con ese correo."}
         if "cedula" in texto_error:

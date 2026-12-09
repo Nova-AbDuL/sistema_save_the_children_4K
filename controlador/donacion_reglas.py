@@ -1,6 +1,10 @@
-# Reglas de los formularios de donación
-# Las usan AdminDonacionesControlador y DonarControlador
-# Decide qué campos se piden, revisa cada uno y arma los datos para el modelo
+# REGLAS de los formularios de donación. Las usan los dos controladores:
+#   AdminDonacionesControlador (el administrador registra una donación)
+#   DonarControlador           (la pantalla pública "Quiero donar")
+# Decide qué campos se piden según lo que se elija, revisa cada uno y arma los datos
+# para el modelo. No usa tkinter ni SQL (solo pide la lista de métodos de pago al modelo).
+
+from datetime import date, timedelta
 
 import config
 from modelo import donacion_modelo
@@ -17,20 +21,32 @@ CAMPOS_DONANTE = ["razon_social", "nombres", "apellido_paterno", "apellido_mater
 
 class ReglasDonacion:
     def __init__(self, es_admin):
-        #es_admin=True pide la fecha de la donación y muestra todos los métodos de pago
-        #es_admin=False es la pantalla pública, la fecha es hoy y solo se ven los activos
+        """es_admin=True: se pide la fecha de la donación y se ven todos los métodos de pago.
+        es_admin=False (pantalla pública): la fecha es hoy y solo se ven los métodos activos."""
         self.es_admin = es_admin
-        self.metodos = {}  # nombre a (id_metodo_pago, requiere_comprobante)
+        self.metodos = {}       # nombre -> (id_metodo_pago, requiere_comprobante)
 
     def cargar_metodos(self):
         filas = donacion_modelo.listar_metodos(solo_activos=not self.es_admin)
         self.metodos = {f["nombre"]: (f["id_metodo_pago"], bool(f["requiere_comprobante"])) for f in filas}
 
-    # qué campos se piden
+    # ---------------------------------------------------------- qué fechas se pueden elegir
+
+    @staticmethod
+    def rango_fecha(clave, hoy=None):
+        """(primer día, último día) que se puede elegir en el calendario de ese campo.
+        Son las mismas reglas de validar_fecha_donacion (hasta hoy, 1 año atrás)
+        y validar_fecha_recojo (desde hoy, hasta 90 días)."""
+        hoy = hoy or date.today()
+        if clave == "fecha_recojo":
+            return hoy, hoy + timedelta(days=90)
+        return hoy - timedelta(days=365), hoy
+
+    # ---------------------------------------------------------- qué campos se piden
 
     def campos_visibles(self, v, donante_existe=False):
-        #Lista en orden de los campos que hay que mostrar
-        #donante_existe=True es que ya se encontró al donante y no se piden sus datos
+        """Lista (en orden) de los campos que hay que mostrar con lo que hay escrito en v.
+        donante_existe=True: ya se encontró al donante, así que no se piden sus datos."""
         campos = ["tipo_donante", "ci_nit"]
         if not donante_existe:
             if v.get("tipo_donante") == "Empresa":
@@ -52,10 +68,10 @@ class ReglasDonacion:
         campos.append("observacion")
         return campos
 
-    # revisar un campo
+    # ---------------------------------------------------------- revisar un campo
 
     def validar(self, campo, v):
-        #Devuelve (valor_limpio, mensaje_de_error)
+        """Devuelve (valor_limpio, mensaje_de_error)."""
         if campo == "tipo_donante":
             valor, error = val.validar_opcion(v.get("tipo_donante", ""), list(TIPOS_DONANTE), "el tipo de donante")
             return TIPOS_DONANTE.get(valor, ""), error
@@ -108,15 +124,15 @@ class ReglasDonacion:
         return "", ""
 
     def validar_campo(self, campo, valores, escribiendo=False):
-        #Para validar en pantalla, devuelve el mensaje de error o vacío
-        #escribiendo=True no avisa errores de incompleto mientras escribe
+        """Para validar en pantalla: devuelve el mensaje de error o "".
+        escribiendo=True: no se avisan los errores "incompleto" mientras la persona escribe."""
         error = self.validar(campo, valores)[1]
         if escribiendo and isinstance(error, val.Incompleto):
             return ""
         return str(error)
 
     def validar_todo(self, valores, campos):
-        #Revisa todos los campos de la lista, devuelve (limpios, errores)
+        """Revisa todos los campos de la lista. Devuelve (limpios, errores)."""
         limpios, errores = {}, {}
         for campo in campos:
             limpios[campo], error = self.validar(campo, valores)
@@ -124,7 +140,7 @@ class ReglasDonacion:
                 errores[campo] = str(error)
         return limpios, errores
 
-    # armar los datos para el modelo
+    # ---------------------------------------------------------- armar los datos para el modelo
 
     @staticmethod
     def datos_donante(limpios):
@@ -159,7 +175,7 @@ class ReglasDonacion:
             "direccion_recojo": limpios["direccion_recojo"] if recojo else None,
             "macrodistrito_recojo": limpios["macrodistrito_recojo"] if recojo else None,
             "referencia_recojo": (limpios["referencia_recojo"] or None) if recojo else None,
-            "latitud_recojo": None,  # reservadas para el mapa, todavía no se piden
+            "latitud_recojo": None,      # reservadas para el mapa (todavía no se piden)
             "longitud_recojo": None,
             "fecha_recojo": limpios["fecha_recojo"] if recojo else None,
             "estado_recojo": "solicitado" if recojo else None,
@@ -170,7 +186,7 @@ class ReglasDonacion:
 
     @staticmethod
     def resumen(limpios):
-        #Texto corto de la donación para la bitácora
+        """Texto corto de la donación para la bitácora: "Bs 150.00 (QR)" o "ropa: 20 frazadas"."""
         if limpios["tipo"] == "dinero":
             return f"{limpios['moneda']} {limpios['monto']}"
         return f"{limpios['tipo']}: {limpios['descripcion']}"

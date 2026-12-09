@@ -1,4 +1,4 @@
-# Modelo de la tabla voluntario
+# MODELO de la tabla voluntario.
 
 from modelo import documento_modelo, falta_modelo
 from modelo import detalle_modelo
@@ -6,9 +6,10 @@ from modelo.conexion import conectar
 
 
 def registrar(d, documentos):
-    """Crea la cuenta, el perfil y los documentos en una sola transacción
-    O se guarda todo o no se guarda nada
-    d es un diccionario con los datos ya validados"""
+    """Crea la cuenta (usuario), el perfil (voluntario) y sus documentos (documento_usuario)
+    en UNA transacción: o se guarda todo, o no se guarda nada.
+    d es un diccionario con todos los datos ya validados.
+    documentos: lista de (tipo, nombre_del_archivo)."""
     sql_usuario = """
         INSERT INTO usuario
             (id_rol, usuario, contrasena, cedula, extension_cedula, nombres, apellido_paterno,
@@ -36,14 +37,57 @@ def registrar(d, documentos):
         documento_modelo.insertar(cursor, id_usuario, documentos, False)
         conexion.commit()
     except Exception:
-        conexion.rollback()  # deshace el INSERT de usuario si el de voluntario falló
+        conexion.rollback()   # deshace el INSERT de usuario si el de voluntario falló
+        raise
+    finally:
+        conexion.close()
+
+
+def crear_por_admin(d, documentos, id_admin, aprobar, detalle):
+    """El administrador crea la cuenta de un voluntario (usuario + voluntario + documentos verificados),
+    en UNA transacción. Se inserta "pendiente" y, si aprobar=True, se pasa a "aprobado" en la misma
+    transacción (así el trigger de aprobación pone la fecha y queda quién lo aprobó). Anota la bitácora.
+    d: las mismas claves que registrar(). Devuelve el id_usuario."""
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("""
+            INSERT INTO usuario
+                (id_rol, usuario, contrasena, cedula, extension_cedula, nombres, apellido_paterno,
+                 apellido_materno, telefono, correo, id_admin_crea)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (d["id_rol"], d["usuario"], d["contrasena"], d["cedula"], d["extension"], d["nombres"],
+              d["apellido_paterno"], d["apellido_materno"], d["telefono"], d["correo"], id_admin))
+        id_usuario = cursor.lastrowid
+        cursor.execute("""
+            INSERT INTO voluntario
+                (id_usuario, estado, fecha_nacimiento, genero, direccion, ocupacion,
+                 contacto_emergencia, telefono_emergencia)
+            VALUES (%s, 'pendiente', %s, %s, %s, %s, %s, %s)
+        """, (id_usuario, d["fecha_nacimiento"], d["genero"], d["direccion"], d["ocupacion"],
+              d["contacto_emergencia"], d["telefono_emergencia"]))
+        id_voluntario = cursor.lastrowid
+        if aprobar:
+            cursor.execute("""
+                UPDATE voluntario SET estado = 'aprobado', id_admin_aprueba = %s
+                WHERE id_voluntario = %s
+            """, (id_admin, id_voluntario))
+        if documentos:
+            documento_modelo.insertar(cursor, id_usuario, documentos, True, id_admin)
+        detalle_modelo.anotar(cursor, id_admin, "Crear voluntario", "voluntario", id_voluntario,
+                              detalle[:255],
+                              [("estado", None, "aprobado" if aprobar else "pendiente")])
+        conexion.commit()
+        return id_usuario
+    except Exception:
+        conexion.rollback()
         raise
     finally:
         conexion.close()
 
 
 def obtener_perfil(id_voluntario):
-    """Todos los datos del voluntario y su cuenta para Mi perfil"""
+    """Todos los datos del voluntario y de su cuenta (para Mi perfil y para saber su estado)."""
     sql = """
         SELECT v.id_voluntario, v.id_usuario, v.estado, u.nombres, u.apellido_paterno, u.apellido_materno,
                u.cedula, u.extension_cedula, v.fecha_nacimiento, v.genero, u.telefono,
@@ -63,7 +107,7 @@ def obtener_perfil(id_voluntario):
 
 
 def obtener_resumen_horas(id_voluntario):
-    """Actividades realizadas y total de horas de la vista vista_horas_voluntario"""
+    """Actividades realizadas y total de horas, leídos de la vista vista_horas_voluntario."""
     sql = """
         SELECT actividades_realizadas, total_horas
         FROM vista_horas_voluntario
@@ -79,8 +123,8 @@ def obtener_resumen_horas(id_voluntario):
 
 
 def listar_horas(id_voluntario):
-    """Actividades a las que asistió y ya tienen hora de salida
-    Las horas se calculan aquí con hora_salida - hora_entrada"""
+    """Actividades a las que el voluntario asistió y ya tienen hora de salida.
+    Las horas de cada una son hora_salida - hora_entrada (se calculan aquí, no se guardan)."""
     sql = """
         SELECT a.nombre, a.fecha, s.hora_entrada, s.hora_salida, l.nombre AS lugar,
                ROUND(TIME_TO_SEC(TIMEDIFF(s.hora_salida, s.hora_entrada)) / 3600, 1) AS horas
@@ -100,11 +144,10 @@ def listar_horas(id_voluntario):
         conexion.close()
 
 
-# lo que usa el administrador
+# ---------------------------------------------------------------- lo que usa el administrador
 
 def listar_para_admin(estado=None, texto=""):
-    """Lista de voluntarios, estado=None trae todos
-    texto busca en nombre, apellidos y cédula"""
+    """Lista de voluntarios. estado=None trae todos. texto busca en nombre, apellidos y cédula."""
     sql = """
         SELECT v.id_voluntario, v.estado, u.nombres, u.apellido_paterno, u.apellido_materno,
                u.cedula, u.extension_cedula, u.telefono, v.fecha_registro
@@ -125,7 +168,7 @@ def listar_para_admin(estado=None, texto=""):
 
 
 def contar_por_estado():
-    """Cuenta los voluntarios por estado"""
+    """{'pendiente': 2, 'aprobado': 5, ...}"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -136,7 +179,7 @@ def contar_por_estado():
 
 
 def contar_postulaciones_vigentes(id_voluntario):
-    """Postulaciones pendientes o aceptadas de actividades programadas"""
+    """Postulaciones pendientes o aceptadas de actividades programadas (las que una baja cancela)."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -151,15 +194,15 @@ def contar_postulaciones_vigentes(id_voluntario):
 
 def cambiar_estado(id_voluntario, estado_esperado, estado_nuevo, cuenta_activa, id_admin_decide,
                    id_usuario_admin, accion, detalle):
-    """Cambia el estado del voluntario, activa o desactiva su cuenta y anota la bitácora
-    Si pasa a inactivo sus postulaciones de actividades programadas pasan a cancelada
-    y así se liberan los cupos
-    Todo en una transacción
-    Devuelve False si el voluntario ya no estaba en el estado esperado"""
+    """Cambia el estado del voluntario, activa o desactiva su cuenta y anota en la bitácora.
+    Si el nuevo estado es "inactivo" (baja), sus postulaciones pendientes y aceptadas de actividades
+    todavía "programadas" pasan a 'cancelada' y así sus cupos quedan libres.
+    Todo en UNA transacción. Devuelve False si el voluntario ya no estaba en estado_esperado
+    (por ejemplo, otro administrador lo cambió antes)."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
-        # COALESCE, si id_admin_decide es None se deja el administrador que ya estaba
+        # COALESCE: si id_admin_decide es None, se deja el administrador que ya estaba
         cursor.execute("""
             UPDATE voluntario
             SET estado = %s, id_admin_aprueba = COALESCE(%s, id_admin_aprueba)
@@ -192,10 +235,9 @@ def cambiar_estado(id_voluntario, estado_esperado, estado_nuevo, cuenta_activa, 
 
 
 def reactivar(id_voluntario, id_admin, motivo, detalle):
-    """Reactiva a un voluntario dado de baja
-    Vuelve a aprobado, su cuenta se activa y sus faltas vigentes quedan anuladas
-    Guarda la reactivación con su motivo, todo en una transacción
-    Devuelve la cantidad de faltas anuladas o None si ya no estaba inactivo"""
+    """Reactiva a un voluntario dado de baja: vuelve a "aprobado", su cuenta se activa y sus faltas vigentes
+    quedan 'anuladas' (no se borran). Guarda la reactivación con su motivo. Todo en UNA transacción.
+    Devuelve la cantidad de faltas anuladas, o None si el voluntario ya no estaba "inactivo"."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()

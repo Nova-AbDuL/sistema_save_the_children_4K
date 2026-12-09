@@ -1,6 +1,5 @@
-# Modelo de reportes, solo consultas SQL que suman y agrupan
-# No cambia datos, solo anota en la bitácora cuando se exporta un reporte
-# desde y hasta son fechas o vacío
+# MODELO de reportes: solo consultas SQL que suman y agrupan. No cambia datos (salvo anotar
+# en la bitácora cuando se exporta un reporte). desde y hasta son AAAA-MM-DD o "" (sin límite).
 
 from modelo.conexion import conectar
 
@@ -16,8 +15,8 @@ def _consultar(sql, parametros=()):
 
 
 def horas_por_voluntario(desde, hasta):
-    """Por cada voluntario con asistencia en el período
-    presencias, horas y ausencias"""
+    """Por cada voluntario con asistencia marcada en actividades del período:
+    presencias con salida, horas (salida - entrada) y ausencias."""
     return _consultar("""
         SELECT CONCAT(u.nombres, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno, '')) AS nombre,
                u.cedula,
@@ -55,7 +54,7 @@ def participacion_por_actividad(desde, hasta):
 
 
 def donaciones_dinero(desde, hasta):
-    """Solo las confirmadas, por mes y moneda"""
+    """Solo las confirmadas, por mes y moneda."""
     return _consultar("""
         SELECT CONCAT(YEAR(fecha), '-', LPAD(MONTH(fecha), 2, '0')) AS mes, moneda, COUNT(*) AS cantidad, SUM(monto) AS total
         FROM donacion
@@ -67,7 +66,7 @@ def donaciones_dinero(desde, hasta):
 
 
 def donaciones_especie(desde, hasta):
-    """Solo las confirmadas, por tipo"""
+    """Solo las confirmadas, por tipo (ropa, alimentos, insumos, otro)."""
     return _consultar("""
         SELECT tipo, COUNT(*) AS cantidad,
                COALESCE(SUM(modalidad_entrega = 'recojo_domicilio'), 0) AS con_recojo,
@@ -78,6 +77,33 @@ def donaciones_especie(desde, hasta):
           AND (%s IS NULL OR fecha >= %s) AND (%s IS NULL OR fecha <= %s)
         GROUP BY tipo
         ORDER BY cantidad DESC
+    """, (desde or None, desde or None, hasta or None, hasta or None))
+
+
+def voluntarios_por_estado(desde, hasta):
+    """Cuántos voluntarios hay en cada estado. El período filtra por la fecha de registro."""
+    return _consultar("""
+        SELECT estado, COUNT(*) AS cantidad
+        FROM voluntario
+        WHERE (%s IS NULL OR DATE(fecha_registro) >= %s) AND (%s IS NULL OR DATE(fecha_registro) <= %s)
+        GROUP BY estado
+    """, (desde or None, desde or None, hasta or None, hasta or None))
+
+
+def asistencia_por_sesion(desde, hasta):
+    """Una fila por actividad FINALIZADA con asistencia marcada, de la más antigua a la más reciente:
+    cuántos tienen asistencia marcada y cuántos estuvieron presentes."""
+    return _consultar("""
+        SELECT ac.nombre, ac.fecha,
+               COUNT(a.id_asistencia) AS marcados,
+               COALESCE(SUM(a.estado = 'presente'), 0) AS presentes
+        FROM actividad ac
+        JOIN postulacion p ON p.id_actividad = ac.id_actividad AND p.estado = 'aceptada'
+        JOIN asistencia a ON a.id_postulacion = p.id_postulacion
+        WHERE ac.estado = 'finalizada'
+          AND (%s IS NULL OR ac.fecha >= %s) AND (%s IS NULL OR ac.fecha <= %s)
+        GROUP BY ac.id_actividad, ac.nombre, ac.fecha
+        ORDER BY ac.fecha, ac.id_actividad
     """, (desde or None, desde or None, hasta or None, hasta or None))
 
 

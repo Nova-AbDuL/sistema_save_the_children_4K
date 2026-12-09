@@ -1,7 +1,14 @@
-# Controlador del módulo Actividades del administrador
-# Solo se puede editar una actividad programada
+# CONTROLADOR del módulo "Actividades" del administrador:
+# listar, ver el detalle, crear, editar, iniciar, finalizar y cancelar actividades,
+# y crear lugares nuevos. Aquí están las reglas; no usa tkinter.
+#
+# Ciclo de vida de una actividad:
+#     programada --iniciar--> en_curso --finalizar--> finalizada
+#     (para finalizar, todos los presentes deben tener hora de salida)
+#     programada --cancelar--> cancelada (sus postulaciones pasan a "cancelada"; no se borra nada)
+# Solo se puede EDITAR una actividad programada.
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError
@@ -40,14 +47,59 @@ def _a_texto_hora(valor):
     return formatos.hora(valor)
 
 
+def _minutos(texto):
+    horas, minutos = texto.split(":")
+    return int(horas) * 60 + int(minutos)
+
+
+def _horas_del_dia():
+    """Todas las horas que se ofrecen (HH:MM), de HORA_ACTIVIDAD_MIN a HORA_ACTIVIDAD_MAX cada PASO_MINUTOS."""
+    horas, actual = [], _minutos(config.HORA_ACTIVIDAD_MIN)
+    while actual <= _minutos(config.HORA_ACTIVIDAD_MAX):
+        horas.append(f"{actual // 60:02d}:{actual % 60:02d}")
+        actual += config.PASO_MINUTOS
+    return horas
+
+
 class AdminActividadesControlador:
-    # Orden en que se revisan los campos del formulario
+    # Orden en que se revisan los campos del formulario de actividad
     CAMPOS = ["nombre", "descripcion", "categoria", "lugar", "fecha", "hora_inicio", "hora_fin", "cupo"]
     MACRODISTRITOS = config.MACRODISTRITOS
     CAMPOS_LUGAR = ["lugar_nombre", "lugar_direccion", "lugar_macrodistrito", "lugar_referencia"]
 
     def filtros(self):
         return FILTROS
+
+    # ---------- Fechas y horas que se pueden elegir ----------
+    @staticmethod
+    def rango_fecha(hoy=None):
+        """(primer día, último día) que se puede elegir: desde hoy hasta 2 años."""
+        hoy = hoy or date.today()
+        return hoy, hoy + timedelta(days=730)
+
+    def horarios(self, fecha="", hora_inicio="", ahora=None):
+        """Las horas que ofrece el formulario: {"inicio": [...], "fin": [...]} (listas de HH:MM).
+        - El inicio va de HORA_ACTIVIDAD_MIN hasta 15 minutos antes del fin del horario.
+        - Si la actividad es hoy, el inicio debe ser al menos ANTICIPACION_MINUTOS después de ahora.
+        - El fin es siempre posterior al inicio elegido."""
+        ahora = ahora or datetime.now()
+        horas = _horas_del_dia()
+        inicio = horas[:-1]
+        if self._es_hoy(fecha, ahora):
+            limite = ahora + timedelta(minutes=config.ANTICIPACION_MINUTOS)
+            inicio = [h for h in inicio if datetime.combine(ahora.date(), datetime.strptime(h, "%H:%M").time())
+                      >= limite]
+        fin = horas[1:]
+        if hora_inicio in horas:
+            fin = [h for h in fin if _minutos(h) > _minutos(hora_inicio)]
+        return {"inicio": inicio, "fin": fin}
+
+    @staticmethod
+    def _es_hoy(fecha, ahora):
+        try:
+            return datetime.strptime(fecha.strip(), "%d/%m/%Y").date() == ahora.date()
+        except ValueError:
+            return False
 
     def _es_admin(self):
         usuario = sesion.obtener()
@@ -57,7 +109,7 @@ class AdminActividadesControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
 
-    # lista
+    # ---------- Lista ----------
     def datos_lista(self, estado=None, texto=""):
         if not self._es_admin():
             return self._sin_permiso()
@@ -83,7 +135,7 @@ class AdminActividadesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # detalle
+    # ---------- Detalle ----------
     def datos_detalle(self, id_actividad):
         if not self._es_admin():
             return self._sin_permiso()
@@ -130,9 +182,9 @@ class AdminActividadesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # opciones de las listas del formulario
+    # ---------- Opciones de las listas del formulario ----------
     def opciones_formulario(self):
-        #Devuelve los nombres de categorías y lugares para las listas
+        """Devuelve los nombres de categorías y lugares para las listas desplegables."""
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -142,10 +194,11 @@ class AdminActividadesControlador:
             return _error_bd(error)
         return Respuesta(True, datos={"categorias": categorias, "lugares": lugares})
 
-    # validación de campos
-    def _validar(self, campo, v, hoy=None):
-        #Revisa un campo, v es el diccionario con todo lo escrito
-        #Devuelve (valor, error)
+    # ---------- Validación de campos ----------
+    def _validar(self, campo, v, hoy=None, ahora=None):
+        """Revisa UN campo. v es el diccionario con todo lo escrito. Devuelve (valor, error)."""
+        ahora = ahora or (datetime.combine(hoy, datetime.now().time()) if hoy else datetime.now())
+        hoy = ahora.date()
         if campo == "nombre":
             return val.validar_nombre_actividad(v["nombre"])
         if campo == "descripcion":
@@ -157,14 +210,31 @@ class AdminActividadesControlador:
         if campo == "fecha":
             return val.validar_fecha_actividad(v["fecha"], hoy)
         if campo == "hora_inicio":
-            return val.validar_hora(v["hora_inicio"], "la hora de inicio")
+            if v["hora_inicio"].strip() == "":
+                return "", "Elige la hora de inicio."
+            inicio, error = val.validar_hora(v["hora_inicio"], "la hora de inicio")
+            if error:
+                return inicio, error
+            if inicio not in _horas_del_dia()[:-1]:
+                return inicio, (f"Elige una hora de la lista: de {config.HORA_ACTIVIDAD_MIN} a "
+                                f"{_horas_del_dia()[-2]}, cada {config.PASO_MINUTOS} minutos.")
+            if inicio not in self.horarios(v["fecha"], ahora=ahora)["inicio"]:
+                return inicio, (f"Como la actividad es hoy, debe empezar al menos {config.ANTICIPACION_MINUTOS} "
+                                "minutos después de la hora actual.")
+            return inicio, ""
         if campo == "hora_fin":
+            if v["hora_fin"].strip() == "":
+                return "", "Elige la hora de fin."
             fin, error = val.validar_hora(v["hora_fin"], "la hora de fin")
-            if error == "":
-                inicio, error_inicio = val.validar_hora(v["hora_inicio"])
-                if error_inicio == "" and fin <= inicio:
-                    return fin, "La hora de fin debe ser después de la hora de inicio."
-            return fin, error
+            if error:
+                return fin, error
+            if fin not in _horas_del_dia()[1:]:
+                return fin, (f"Elige una hora de la lista: hasta las {config.HORA_ACTIVIDAD_MAX}, "
+                             f"cada {config.PASO_MINUTOS} minutos.")
+            inicio, error_inicio = val.validar_hora(v["hora_inicio"])
+            if error_inicio == "" and fin <= inicio:
+                return fin, "La hora de fin debe ser después de la hora de inicio."
+            return fin, ""
         if campo == "cupo":
             return val.validar_cupo(v["cupo"])
         if campo == "lugar_nombre":
@@ -178,7 +248,7 @@ class AdminActividadesControlador:
         return "", ""
 
     def _nombres(self, cual):
-        #Nombres válidos de las listas, si no se puede consultar devuelve lista vacía
+        """Nombres válidos de las listas. Si no se puede consultar, devuelve lista vacía."""
         try:
             if cual == "categorias":
                 return [c["nombre"] for c in modelo.listar_categorias()]
@@ -187,21 +257,21 @@ class AdminActividadesControlador:
             return []
 
     def validar_campo(self, campo, valores, escribiendo=False):
-        #Para validar en pantalla, devuelve el mensaje o vacío si está bien
+        """Para validar en pantalla. Devuelve el mensaje o "" si está bien."""
         error = self._validar(campo, valores)[1]
         if escribiendo and isinstance(error, val.Incompleto):
             return ""
         return error
 
-    # crear y editar
-    def guardar(self, valores, id_actividad=None, ruta_foto="", hoy=None):
-        #Crea la actividad (id_actividad=None) o guarda los cambios de una existente
-        #ruta_foto es la foto elegida, vacío es no cambiar o sin foto
+    # ---------- Crear / editar ----------
+    def guardar(self, valores, id_actividad=None, ruta_foto="", hoy=None, ahora=None):
+        """Crea la actividad (id_actividad=None) o guarda los cambios de una existente.
+        ruta_foto: archivo elegido para la foto ("" = no cambiar / sin foto)."""
         if not self._es_admin():
             return self._sin_permiso()
         limpios, errores = {}, {}
         for campo in self.CAMPOS:
-            limpios[campo], error = self._validar(campo, valores, hoy)
+            limpios[campo], error = self._validar(campo, valores, hoy, ahora)
             if error:
                 errores[campo] = str(error)
         error_foto = archivos.revisar_foto(ruta_foto)
@@ -250,7 +320,7 @@ class AdminActividadesControlador:
         except OSError as error:
             return Respuesta(False, "Error", "No se pudo copiar la foto.\n\nDetalle: " + str(error), tipo="error")
 
-    # cambios de estado
+    # ---------- Cambios de estado ----------
     def _estado(self, id_actividad, desde, hacia, accion, verbo):
         admin = sesion.obtener()
         try:
@@ -299,14 +369,14 @@ class AdminActividadesControlador:
         return self._estado(id_actividad, "programada", "cancelada", "Cancelar actividad", "canceló")
 
     def finalizar(self, id_actividad):
-        #Finaliza la actividad, las horas salen de la hora de entrada y salida
+        """Finaliza la actividad. Las horas de cada voluntario salen de su hora de entrada y salida."""
         if not self._es_admin():
             return self._sin_permiso()
         return self._estado(id_actividad, "en_curso", "finalizada", "Finalizar actividad", "finalizó")
 
-    # coordinadores de la actividad
+    # ---------- Coordinadores de la actividad ----------
     def coordinadores_disponibles(self, id_actividad):
-        #Coordinadores activos que todavía no están en la actividad
+        """Coordinadores activos que todavía no están en la actividad: [(id, nombre)]."""
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -362,7 +432,7 @@ class AdminActividadesControlador:
             return Respuesta(False, "Ya fue quitado", "Ese coordinador ya no estaba en la actividad.")
         return Respuesta(True, "Listo", f"{c['nombre'].strip()} ya no coordina \"{a['nombre']}\".", tipo="info")
 
-    # lugares
+    # ---------- Lugares ----------
     def crear_lugar(self, valores):
         if not self._es_admin():
             return self._sin_permiso()

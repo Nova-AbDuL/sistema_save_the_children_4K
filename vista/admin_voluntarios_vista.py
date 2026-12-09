@@ -1,6 +1,6 @@
-# Vista del módulo Voluntarios del administrador
-# Filtros por estado, búsqueda, tabla y panel de detalle con los botones de acción
-# Solo dibuja, lo que se decide lo hace el controlador
+# VISTA del módulo "Voluntarios" del administrador:
+# filtros por estado, búsqueda, tabla y panel de detalle con los botones de acción.
+# Solo dibuja: todo lo que decide lo hace el controlador.
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -9,7 +9,9 @@ import config
 from utilidades import documentos, tema
 from utilidades.componentes import bloque_documentos, Tarjeta, ZonaDesplazable, boton_pequeno, pildora
 from utilidades.widgets import mostrar_respuesta
+from controlador.admin_voluntario_nuevo_controlador import AdminVoluntarioNuevoControlador
 from vista.ventana_evaluacion import VentanaEvaluacion
+from vista.ventana_voluntario_nuevo import VentanaVoluntarioNuevo
 from vista.ventanas_voluntario import VentanaMotivo
 
 
@@ -17,20 +19,25 @@ class AdminVoluntariosVista(tk.Frame):
     def __init__(self, padre, controlador, panel):
         super().__init__(padre, bg=config.FONDO)
         self.controlador = controlador
-        self.filtro = "pendiente"  # filtro que está activo
+        self.filtro = "pendiente"          # filtro que está activo
         self.id_seleccionado = None
         self.botones_filtro = {}
 
-        tk.Label(self, text="Voluntarios", font=tema.f(20, "bold"), fg=config.NEGRO,
-                 bg=config.FONDO).pack(anchor="w", padx=28, pady=(24, 0))
-        tk.Label(self, text="Revisa las solicitudes de registro y administra a los voluntarios.",
-                 font=tema.f(10), fg=config.GRIS, bg=config.FONDO).pack(anchor="w", padx=28, pady=(0, 12))
+        encabezado = tk.Frame(self, bg=config.FONDO)
+        encabezado.pack(fill="x", padx=28, pady=(24, 12))
+        textos = tk.Frame(encabezado, bg=config.FONDO)
+        textos.pack(side="left")
+        tk.Label(textos, text="Voluntarios", font=tema.f(20, "bold"), fg=config.NEGRO,
+                 bg=config.FONDO).pack(anchor="w")
+        tk.Label(textos, text="Revisa las solicitudes de registro y administra a los voluntarios.",
+                 font=tema.f(10), fg=config.GRIS, bg=config.FONDO).pack(anchor="w")
+        boton_pequeno(encabezado, "+ Nuevo voluntario", self._nuevo).pack(side="right")
 
         self._armar_filtros()
         self._armar_cuerpo()
         self.cargar()
 
-    # armado
+    # ---------- Armado ----------
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28)
@@ -77,9 +84,9 @@ class AdminVoluntariosVista(tk.Frame):
         self.detalle.pack_propagate(False)
         self._detalle_vacio()
 
-    # datos
+    # ---------- Datos ----------
     def cargar(self):
-        """Pide la lista al controlador y la pinta, mantiene la fila seleccionada si sigue ahí"""
+        """Pide la lista al controlador y la pinta. Mantiene la fila seleccionada si sigue ahí."""
         respuesta = self.controlador.datos_lista(self.filtro, self.texto_busqueda.get())
         if not respuesta.ok:
             mostrar_respuesta(respuesta, self)
@@ -122,7 +129,7 @@ class AdminVoluntariosVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # panel de detalle
+    # ---------- Panel de detalle ----------
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -138,7 +145,7 @@ class AdminVoluntariosVista(tk.Frame):
         tarjeta.pack(fill="both", expand=True)
         interior = tarjeta.interior
 
-        # Parte fija: nombre, estado y botones de acción
+        # Parte fija (siempre visible): nombre, estado y botones de acción
         tk.Label(interior, text=d["nombre"], font=tema.f(13, "bold"), fg=config.NEGRO, bg=config.BLANCO,
                  wraplength=290, justify="left").pack(anchor="w")
         pildora(interior, d["estado"]).pack(anchor="w", pady=(4, 8))
@@ -149,11 +156,11 @@ class AdminVoluntariosVista(tk.Frame):
                 boton_pequeno(botones, texto, lambda c=clave: self._accion(c, d), estilo).pack(side="left", padx=(0, 8))
         tk.Frame(interior, height=1, bg=config.GRIS_CLARO).pack(fill="x")
 
-        # Documentos que subió al registrarse, abrir y verificar
+        # Documentos que subió al registrarse: abrir y verificar
         bloque_documentos(interior, d["documentos"], self._abrir, self._verificar)
         tk.Frame(interior, height=1, bg=config.GRIS_CLARO).pack(fill="x", pady=(8, 0))
 
-        # Los datos van en una zona con scroll
+        # Los datos van en una zona con scroll: si no caben, se desliza hacia abajo
         zona = ZonaDesplazable(interior)
         zona.pack(fill="both", expand=True)
         for titulo, filas in d["secciones"]:
@@ -167,7 +174,7 @@ class AdminVoluntariosVista(tk.Frame):
                 tk.Label(fila, text=valor, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                          wraplength=150, justify="left").pack(side="left", anchor="n")
 
-    # documentos
+    # ---------- Documentos ----------
     def _abrir(self, id_usuario, tipo):
         respuesta = self.controlador.abrir_documento(id_usuario, tipo)
         if not respuesta.ok:
@@ -182,9 +189,16 @@ class AdminVoluntariosVista(tk.Frame):
         respuesta = self.controlador.verificar_documento(id_usuario, tipo)
         if not respuesta.ok:
             mostrar_respuesta(respuesta, self)
-        self._al_seleccionar(None)  # vuelve a pedir el detalle para ver el cambio
+        self._al_seleccionar(None)     # vuelve a pedir el detalle para ver el cambio
 
-    # acciones
+    # ---------- Acciones ----------
+    def _nuevo(self):
+        VentanaVoluntarioNuevo(self, AdminVoluntarioNuevoControlador(), self._despues_de_crear)
+
+    def _despues_de_crear(self):
+        self.id_seleccionado = None
+        self.cargar()
+
     def _accion(self, clave, d):
         if clave == "evaluar":
             VentanaEvaluacion(self, self.controlador, d["id_voluntario"], d["nombre"], self.cargar)
