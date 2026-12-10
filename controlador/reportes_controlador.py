@@ -25,7 +25,7 @@ REPORTES = [
      "fecha de la donación"),
     ("estados", "Voluntarios por estado", "Cuántos voluntarios hay aprobados, pendientes, rechazados e inactivos.",
      "fecha de registro"),
-    ("retencion", "Asistencia por sesión", "Tasa de asistencia de cada actividad finalizada y su modelo lineal.",
+    ("retencion", "Asistencia por sesión", "Tasa de asistencia de cada actividad finalizada (con al menos 5 asistencias marcadas) y su modelo lineal.",
      "fecha de la actividad"),
 ]
 

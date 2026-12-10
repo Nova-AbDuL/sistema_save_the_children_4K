@@ -3,6 +3,10 @@
 
 from modelo.conexion import conectar
 
+# Una sesión necesita al menos esta cantidad de asistencias marcadas para entrar al reporte de retención
+# (con 2 o 3 personas el porcentaje no dice nada).
+MIN_MARCADOS_SESION = 5
+
 
 def _consultar(sql, parametros=()):
     conexion = conectar()
@@ -91,8 +95,8 @@ def voluntarios_por_estado(desde, hasta):
 
 
 def asistencia_por_sesion(desde, hasta):
-    """Una fila por actividad FINALIZADA con asistencia marcada, de la más antigua a la más reciente:
-    cuántos tienen asistencia marcada y cuántos estuvieron presentes."""
+    """Una fila por actividad FINALIZADA con al menos MIN_MARCADOS_SESION asistencias marcadas, de la más
+    antigua a la más reciente: cuántos tienen asistencia marcada y cuántos estuvieron presentes."""
     return _consultar("""
         SELECT ac.nombre, ac.fecha,
                COUNT(a.id_asistencia) AS marcados,
@@ -103,8 +107,9 @@ def asistencia_por_sesion(desde, hasta):
         WHERE ac.estado = 'finalizada'
           AND (%s IS NULL OR ac.fecha >= %s) AND (%s IS NULL OR ac.fecha <= %s)
         GROUP BY ac.id_actividad, ac.nombre, ac.fecha
+        HAVING COUNT(a.id_asistencia) >= %s
         ORDER BY ac.fecha, ac.id_actividad
-    """, (desde or None, desde or None, hasta or None, hasta or None))
+    """, (desde or None, desde or None, hasta or None, hasta or None, MIN_MARCADOS_SESION))
 
 
 def anotar_bitacora(id_usuario, accion, detalle):
