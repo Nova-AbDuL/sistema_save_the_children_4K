@@ -69,7 +69,7 @@ class AdminActividadesControlador:
     def filtros(self):
         return FILTROS
 
-    # ---------- Fechas y horas que se pueden elegir ----------
+    # Fechas y horas que se pueden elegir
     @staticmethod
     def rango_fecha(hoy=None):
         """(primer día, último día) que se puede elegir: desde hoy hasta 2 años."""
@@ -108,7 +108,7 @@ class AdminActividadesControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
 
-    # ---------- Lista ----------
+    #Lista
     def datos_lista(self, estado=None, texto=""):
         if not self._es_admin():
             return self._sin_permiso()
@@ -181,7 +181,7 @@ class AdminActividadesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # ---------- Opciones de las listas del formulario ----------
+    #Opciones de las listas del formulario
     def opciones_formulario(self):
         """Devuelve los nombres de categorías y lugares para las listas desplegables."""
         if not self._es_admin():
@@ -193,7 +193,7 @@ class AdminActividadesControlador:
             return _error_bd(error)
         return Respuesta(True, datos={"categorias": categorias, "lugares": lugares})
 
-    # ---------- Validación de campos ----------
+    #Validación de campos
     def _validar(self, campo, v, hoy=None, ahora=None):
         """Revisa UN campo. v es el diccionario con todo lo escrito. Devuelve (valor, error)."""
         ahora = ahora or (datetime.combine(hoy, datetime.now().time()) if hoy else datetime.now())
@@ -319,7 +319,7 @@ class AdminActividadesControlador:
         except OSError as error:
             return Respuesta(False, "Error", "No se pudo copiar la foto.\n\nDetalle: " + str(error), tipo="error")
 
-    # ---------- Cambios de estado ----------
+    #Cambios de estado
     def _estado(self, id_actividad, desde, hacia, accion, verbo):
         admin = sesion.obtener()
         try:
