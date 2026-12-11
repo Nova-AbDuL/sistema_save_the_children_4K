@@ -1,14 +1,13 @@
 # CONTROLADOR del módulo "Donaciones" del administrador:
 # ver las donaciones, registrar una, confirmar o rechazar las pendientes y marcar los recojos.
 # Aquí están las reglas; no usa tkinter.
-#
 # Reglas:
-#   - Las donaciones no se editan ni se borran: solo se confirman o se rechazan (con motivo opcional).
-#   - Las que registra el administrador entran ya "confirmadas".
-#   - Un recojo a domicilio se marca "recogido" o "cancelado" solo si la donación está confirmada.
-#   - El administrador puede corregir los datos de un donante, incluido su CI/NIT (no puede repetirse).
-#     Sus donaciones anteriores siguen ligadas al mismo donante.
-#   - Todo lo que hace el administrador queda en la bitácora.
+#- Las donaciones no se editan ni se borran: solo se confirman o se rechazan (con motivo opcional).
+#- Las que registra el administrador entran ya "confirmadas".
+#- Un recojo a domicilio se marca "recogido" o "cancelado" solo si la donación está confirmada.
+#- El administrador puede corregir los datos de un donante, incluido su CI/NIT (no puede repetirse).
+#Sus donaciones anteriores siguen ligadas al mismo donante.
+# - Todo lo que hace el administrador queda en la bitácora.
 
 from datetime import date
 
@@ -96,7 +95,7 @@ class AdminDonacionesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # ---------- Detalle ----------
+    #Detalle
     def datos_detalle(self, id_donacion):
         if not self._es_admin():
             return self._sin_permiso()
@@ -154,7 +153,7 @@ class AdminDonacionesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # ---------- Confirmar / rechazar ----------
+    #Confirmar / rechazar
     def _resolver(self, id_donacion, nuevo_estado, motivo):
         if not self._es_admin():
             return self._sin_permiso()
@@ -189,7 +188,7 @@ class AdminDonacionesControlador:
     def rechazar(self, id_donacion, motivo=""):
         return self._resolver(id_donacion, "rechazada", motivo)
 
-    # ---------- Recojo ----------
+    #Recojo
     def _recojo(self, id_donacion, nuevo_estado):
         if not self._es_admin():
             return self._sin_permiso()
@@ -254,7 +253,7 @@ class AdminDonacionesControlador:
         return Respuesta(True, "Listo", f"{c['nombre'].strip()} irá a recoger la donación de {d['donante']}.",
                          tipo="info")
 
-    # ---------- Editar un donante ----------
+    #Editar un donante
     CAMPOS_EDITAR = {"persona": ["ci_nit", "nombres", "apellido_paterno", "apellido_materno",
                                  "correo", "telefono", "direccion"],
                      "empresa": ["ci_nit", "razon_social", "correo", "telefono", "direccion"]}
@@ -311,7 +310,7 @@ class AdminDonacionesControlador:
             return Respuesta(False, "CI/NIT repetido", mensaje, errores={"ci_nit": mensaje})
         return Respuesta(True, "Listo", f"Los datos de {nuevo_nombre} quedaron guardados.", tipo="info")
 
-    # ---------- Registrar una donación ----------
+    #Registrar una donación
     def abrir_formulario(self):
         """Carga los métodos de pago. Devuelve los datos para dibujar el formulario."""
         if not self._es_admin():
