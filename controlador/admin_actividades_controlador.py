@@ -1,7 +1,6 @@
 # CONTROLADOR del módulo "Actividades" del administrador:
 # listar, ver el detalle, crear, editar, iniciar, finalizar y cancelar actividades,
 # y crear lugares nuevos. Aquí están las reglas; no usa tkinter.
-#
 # Ciclo de vida de una actividad:
 #     programada --iniciar--> en_curso --finalizar--> finalizada
 #     (para finalizar, todos los presentes deben tener hora de salida)
