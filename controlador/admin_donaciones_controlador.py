@@ -6,6 +6,8 @@
 #   - Las donaciones no se editan ni se borran: solo se confirman o se rechazan (con motivo opcional).
 #   - Las que registra el administrador entran ya "confirmadas".
 #   - Un recojo a domicilio se marca "recogido" o "cancelado" solo si la donación está confirmada.
+#   - El administrador puede corregir los datos de un donante, incluido su CI/NIT (no puede repetirse).
+#     Sus donaciones anteriores siguen ligadas al mismo donante.
 #   - Todo lo que hace el administrador queda en la bitácora.
 
 from datetime import date
@@ -143,6 +145,7 @@ class AdminDonacionesControlador:
 
         datos = {
             "id_donacion": id_donacion,
+            "id_donante": d["id_donante"],
             "titulo": f"Donación de {d['donante']}",
             "donante": d["donante"],
             "estado": d["estado"],
@@ -250,6 +253,63 @@ class AdminDonacionesControlador:
             return Respuesta(False, "No se puede", "La cuenta de ese coordinador está inactiva.")
         return Respuesta(True, "Listo", f"{c['nombre'].strip()} irá a recoger la donación de {d['donante']}.",
                          tipo="info")
+
+    # ---------- Editar un donante ----------
+    CAMPOS_EDITAR = {"persona": ["ci_nit", "nombres", "apellido_paterno", "apellido_materno",
+                                 "correo", "telefono", "direccion"],
+                     "empresa": ["ci_nit", "razon_social", "correo", "telefono", "direccion"]}
+
+    def datos_donante(self, id_donante):
+        """Datos actuales del donante para llenar la ventana de edición."""
+        if not self._es_admin():
+            return self._sin_permiso()
+        try:
+            d = modelo.obtener_donante(id_donante)
+        except ErrorMySQL as error:
+            return _error_bd(error)
+        if d is None:
+            return Respuesta(False, "No encontrado", "Ese donante ya no existe.")
+        campos = self.CAMPOS_EDITAR[d["tipo_donante"]]
+        return Respuesta(True, datos={"tipo": "Empresa" if d["tipo_donante"] == "empresa" else "Persona",
+                                      "campos": campos,
+                                      "valores": {c: d[c] or "" for c in campos}})
+
+    def validar_campo_donante(self, campo, valores, tipo, escribiendo=False):
+        return self.reglas.validar_campo(campo, dict(valores, tipo_donante=tipo), escribiendo)
+
+    def editar_donante(self, id_donante, valores):
+        if not self._es_admin():
+            return self._sin_permiso()
+        admin = sesion.obtener()
+        try:
+            actual = modelo.obtener_donante(id_donante)
+            if actual is None:
+                return Respuesta(False, "No encontrado", "Ese donante ya no existe.")
+            tipo = "Empresa" if actual["tipo_donante"] == "empresa" else "Persona"
+            campos = self.CAMPOS_EDITAR[actual["tipo_donante"]]
+            limpios, errores = self.reglas.validar_todo(dict(valores, tipo_donante=tipo), campos)
+            if errores:
+                cantidad = len(errores)
+                texto = ("Hay 1 campo con un problema. Revisa el que está marcado en rojo." if cantidad == 1 else
+                         f"Hay {cantidad} campos con problemas. Revisa los que están marcados en rojo.")
+                return Respuesta(False, "Revisa los datos", texto, errores=errores)
+            datos = {c: limpios.get(c) or None for c in
+                     ("razon_social", "nombres", "apellido_paterno", "apellido_materno")}
+            datos.update({c: limpios[c] for c in ("ci_nit", "correo", "telefono", "direccion")})
+            nuevo_nombre = self.reglas.nombre_donante(limpios) if actual["tipo_donante"] == "persona" \
+                else limpios["razon_social"]
+            detalle = f"{admin['usuario']} corrigió los datos del donante {actual['nombre'].strip()}"
+            if limpios["ci_nit"] != actual["ci_nit"]:
+                detalle += f". CI/NIT: {actual['ci_nit']} -> {limpios['ci_nit']}"
+            resultado = modelo.actualizar_donante(id_donante, datos, admin["id_usuario"], detalle)
+        except ErrorMySQL as error:
+            return _error_bd(error)
+        if resultado == "no_existe":
+            return Respuesta(False, "No encontrado", "Ese donante ya no existe.")
+        if resultado == "ci_repetido":
+            mensaje = "Otro donante ya tiene ese CI/NIT."
+            return Respuesta(False, "CI/NIT repetido", mensaje, errores={"ci_nit": mensaje})
+        return Respuesta(True, "Listo", f"Los datos de {nuevo_nombre} quedaron guardados.", tipo="info")
 
     # ---------- Registrar una donación ----------
     def abrir_formulario(self):

@@ -1,8 +1,6 @@
-# Vista del módulo Donaciones del administrador
-# Filtros por estado y tipo, búsqueda, tabla y panel de detalle con Confirmar y Rechazar
-# y el control del recojo
-# Registrar donación abre una ventana
-# Solo dibuja
+# VISTA del módulo "Donaciones" del administrador:
+# filtros por estado y por tipo, búsqueda, tabla y panel de detalle con Confirmar / Rechazar
+# y el control del recojo. "Registrar donación" abre una ventana. Solo dibuja.
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -12,7 +10,7 @@ from utilidades import tema
 from utilidades.componentes import Tarjeta, ZonaDesplazable, boton_pequeno, pildora
 from utilidades.widgets import mostrar_respuesta
 from vista.ventanas_coordinador import VentanaElegir
-from vista.ventanas_donacion import VentanaDonacion
+from vista.ventanas_donacion import VentanaDonacion, VentanaEditarDonante
 from vista.ventanas_voluntario import VentanaMotivo
 
 TODOS = "Todos los tipos"
@@ -23,7 +21,7 @@ class AdminDonacionesVista(tk.Frame):
         super().__init__(padre, bg=config.FONDO)
         self.controlador = controlador
         self.filtro = "pendiente"
-        self.tipo = None  # None es todos los tipos
+        self.tipo = None                    # None = todos los tipos
         self.id_seleccionado = None
         self.botones_filtro = {}
 
@@ -41,7 +39,7 @@ class AdminDonacionesVista(tk.Frame):
         self._armar_cuerpo()
         self.cargar()
 
-    # armado
+    # ---------- Armado ----------
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28)
@@ -90,7 +88,7 @@ class AdminDonacionesVista(tk.Frame):
         self.detalle.pack_propagate(False)
         self._detalle_vacio()
 
-    # datos
+    # ---------- Datos ----------
     def cargar(self):
         respuesta = self.controlador.datos_lista(self.filtro, self.tipo, self.texto_busqueda.get())
         if not respuesta.ok:
@@ -138,7 +136,7 @@ class AdminDonacionesVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # panel de detalle
+    # ---------- Panel de detalle ----------
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -162,6 +160,9 @@ class AdminDonacionesVista(tk.Frame):
             botones.pack(fill="x", pady=(0, 6))
             for clave, texto, estilo in d["acciones"]:
                 boton_pequeno(botones, texto, lambda c=clave: self._accion(c, d), estilo).pack(side="left", padx=(0, 8))
+        boton_pequeno(interior, "Editar datos del donante",
+                      lambda: VentanaEditarDonante(self, self.controlador, d["id_donante"],
+                                                   self._actualizar_detalle), "borde").pack(anchor="w", pady=(0, 6))
         tk.Frame(interior, height=1, bg=config.GRIS_CLARO).pack(fill="x")
 
         zona = ZonaDesplazable(interior)
@@ -174,7 +175,7 @@ class AdminDonacionesVista(tk.Frame):
             tk.Label(fila, text=valor, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                      wraplength=150, justify="left").pack(side="left", anchor="n")
 
-    # acciones
+    # ---------- Acciones ----------
     def _accion(self, clave, d):
         if clave == "rechazar":
             VentanaMotivo(self, d["donante"],
@@ -203,7 +204,7 @@ class AdminDonacionesVista(tk.Frame):
             return
         mostrar_respuesta(accion(d["id_donacion"]), self)
         self.cargar()
-        if self.id_seleccionado is not None:  # sigue en la lista, se actualiza su detalle
+        if self.id_seleccionado is not None:      # sigue en la lista: se actualiza su detalle
             self._al_seleccionar(None)
 
     def _actualizar_detalle(self):

@@ -1,5 +1,3 @@
-# Aquí se crean los controladores y se elige qué pantalla mostrar
-
 from tkinter import messagebox
 
 import ttkbootstrap as ttk
@@ -33,7 +31,6 @@ from vista.panel_coordinador_vista import PanelCoordinadorVista
 from vista.panel_voluntario_vista import PanelVoluntarioVista
 from vista.registro_vista import RegistroVista
 
-# Ventana principal de la app cambia de pantalla borrando lo anterior
 class App(ttk.Window):
 
     def __init__(self):
@@ -71,7 +68,7 @@ class App(ttk.Window):
         login = LoginVista(self, self.login_controlador, self.recuperar_controlador, al_entrar=self.entrar, al_registrar=self.mostrar_registro, al_donar=self.abrir_donacion)
         login.pack(fill="both", expand=True)
         self.update_idletasks()
-        centrar_ventana(self, login.ANCHO, login.winfo_reqheight())  # el alto depende del contenido
+        centrar_ventana(self, login.ANCHO, login.winfo_reqheight())
 
     def mostrar_registro(self):
         self.limpiar()
@@ -81,7 +78,6 @@ class App(ttk.Window):
                       al_terminar=self.mostrar_login).pack(fill="both", expand=True)
         centrar_ventana(self, 960, 760)
 
-    #Se llama cuando el login sale bien y abre el panel según el rol
     def entrar(self, datos):
         sesion.iniciar(datos)
         if datos["id_rol"] == config.ROL_ADMINISTRADOR:
@@ -95,7 +91,7 @@ class App(ttk.Window):
                                                          self.inicio_controlador,
                                                          self.admin_coordinadores_controlador,
                                                          self.cuenta_controlador, self.cerrar_sesion),
-                              ancho_minimo=1300)  # el admin tiene más pestañas
+                              ancho_minimo=1300) 
         elif datos["id_rol"] == config.ROL_VOLUNTARIO:
             self.mostrar_panel(lambda: PanelVoluntarioVista(self, self.voluntario_controlador, self.cuenta_controlador,
                                                             self.cerrar_sesion, self.abrir_donacion))
@@ -110,7 +106,6 @@ class App(ttk.Window):
             messagebox.showerror("Error", "Tu cuenta tiene un rol desconocido.")
 
     def mostrar_panel(self, crear_panel, ancho_minimo=1000):
-        #crear_panel es una función que devuelve el panel armado
         self.limpiar()
         self.resizable(True, True)
         self.minsize(ancho_minimo, 600)
@@ -122,7 +117,6 @@ class App(ttk.Window):
         self.mostrar_login()
 
     def abrir_donacion(self):
-        #Pantalla de donar (desde el login o desde el panel del voluntario)
         self.limpiar()
         self.resizable(True, True)
         self.minsize(720, 480)
@@ -130,7 +124,6 @@ class App(ttk.Window):
         centrar_ventana(self, 760, 760)
 
     def volver_de_donar(self):
-        #Si hay sesión vuelve al panel del voluntario, si no al login
         datos = sesion.obtener()
         if datos is None:
             self.mostrar_login()

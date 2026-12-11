@@ -44,7 +44,9 @@ FECHAS = ("fecha", "fecha_recojo")
 
 
 class FormularioDonacion(tk.Frame):
-    def __init__(self, padre, controlador, metodos, buscador=None, fecha_hoy=""):
+    def __init__(self, padre, controlador, metodos, buscador=None, fecha_hoy="",
+                 texto_boton="Buscar donante", texto_existe="Donante encontrado:",
+                 texto_nuevo="No existe. Completa sus datos para crearlo."):
         """controlador: AdminDonacionesControlador o DonarControlador.
         metodos: nombres de los métodos de pago.
         buscador: función(tipo_donante, ci_nit) -> Respuesta. Si se pasa, el formulario pide primero
@@ -52,6 +54,9 @@ class FormularioDonacion(tk.Frame):
         super().__init__(padre, bg=config.BLANCO)
         self.controlador = controlador
         self.buscador = buscador
+        self.texto_boton = texto_boton       # el administrador ve "Buscar donante"; el público "Continuar"
+        self.texto_existe = texto_existe
+        self.texto_nuevo = texto_nuevo
         self.estado_busqueda = None      # None (sin buscar), "existe" o "nuevo"
         self.campos = {}                 # clave -> CampoLinea o CampoLista
         self.listas = _opciones(controlador, metodos)
@@ -103,7 +108,7 @@ class FormularioDonacion(tk.Frame):
     def _armar_busqueda(self):
         """Botón Buscar y el cuadro que muestra al donante encontrado (solo para el administrador)."""
         self.fila_busqueda = tk.Frame(self.zona_donante, bg=config.BLANCO)
-        self.boton_buscar = boton_pequeno(self.fila_busqueda, "Buscar donante", self._buscar)
+        self.boton_buscar = boton_pequeno(self.fila_busqueda, self.texto_boton, self._buscar)
         self.boton_buscar.pack(side="left", pady=(8, 0))
         self.aviso_busqueda = tk.Label(self.fila_busqueda, text="", font=tema.f(9), fg=config.GRIS, bg=config.BLANCO,
                                        justify="left", anchor="w", wraplength=330)
@@ -191,10 +196,10 @@ class FormularioDonacion(tk.Frame):
         self.campos["ci_nit"].sin_error()
         if respuesta.datos is None:
             self.estado_busqueda = "nuevo"
-            self.aviso_busqueda.config(text="No existe. Completa sus datos para crearlo.", fg=config.GRIS)
+            self.aviso_busqueda.config(text=self.texto_nuevo, fg=config.GRIS)
         else:
             self.estado_busqueda = "existe"
-            self.aviso_busqueda.config(text="Donante encontrado:\n" + respuesta.datos, fg="#1F7A44")
+            self.aviso_busqueda.config(text=self.texto_existe + "\n" + respuesta.datos, fg="#1F7A44")
         self.actualizar()
 
     # ---------------------------------------------------------- errores del guardado

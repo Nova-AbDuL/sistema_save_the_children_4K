@@ -1,6 +1,5 @@
-# Vista de la pantalla pública Quiero donar, no hace falta tener cuenta
-# Muestra el formulario de donación
-# No valida nada por su cuenta, le pregunta al controlador
+# VISTA de la pantalla pública "Quiero donar" (no hace falta tener cuenta).
+# Muestra el formulario de donación. No valida nada por su cuenta: le pregunta al controlador.
 
 import tkinter as tk
 from tkinter import messagebox
@@ -12,8 +11,8 @@ from vista.formulario_donacion import FormularioDonacion
 
 class DonarVista(tk.Frame):
     def __init__(self, ventana, controlador, al_volver):
-        """controlador es el DonarControlador
-        al_volver se llama al presionar Volver o cuando se guardó la donación"""
+        """controlador: el DonarControlador.
+        al_volver: se llama al presionar "Volver" o cuando la donación se guardó."""
         super().__init__(ventana, bg=config.BLANCO)
         self.controlador = controlador
         self.al_volver = al_volver
@@ -30,7 +29,7 @@ class DonarVista(tk.Frame):
         textos.pack(side="left", pady=12)
         tk.Label(textos, text="Quiero donar", font=(config.FUENTE, 18, "bold"),
                  fg=config.BLANCO, bg=config.ROJO).pack(anchor="w")
-        tk.Label(textos, text="No necesitas cuenta. Un administrador revisará tu donación y se comunicará contigo.",
+        tk.Label(textos, text="No necesitas cuenta. Escribe tu CI/NIT: si ya donaste antes, no repites tus datos.",
                  font=(config.FUENTE, 9), fg=config.ROJO_CLARO, bg=config.ROJO).pack(anchor="w")
 
         respuesta = controlador.abrir_formulario()
@@ -42,7 +41,10 @@ class DonarVista(tk.Frame):
 
         self.area = AreaDesplazable(self, ancho_maximo=560)
         self.area.pack(fill="both", expand=True)
-        self.formulario = FormularioDonacion(self.area.contenido, controlador, metodos)
+        self.formulario = FormularioDonacion(
+            self.area.contenido, controlador, metodos, buscador=controlador.buscar_donante,
+            texto_boton="Continuar", texto_existe="Ya donaste antes. Registrado como:",
+            texto_nuevo="Es tu primera donación. Completa tus datos.")
         self.formulario.pack(fill="x", padx=20)
         pie = tk.Frame(self.area.contenido, bg=config.BLANCO, width=380, height=120)
         pie.pack(pady=(26, 34))
