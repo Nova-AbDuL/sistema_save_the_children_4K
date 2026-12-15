@@ -1,9 +1,4 @@
-# MODELO de donaciones y donantes. Lo usan dos pantallas:
-#   - el módulo Donaciones del administrador
-#   - la pantalla pública "Quiero donar"
-# Solo SQL: las reglas están en los controladores. Las acciones del administrador anotan la
-# bitácora en la misma transacción. Las donaciones públicas no la anotan (no hay usuario).
-
+# MODELO de donaciones y donantes
 from modelo import detalle_modelo
 from modelo.conexion import conectar
 
@@ -25,10 +20,7 @@ def _bitacora(cursor, id_usuario, accion, id_donacion, detalle, cambios=None):
     detalle_modelo.anotar(cursor, id_usuario, accion, "donacion", id_donacion, detalle[:255], cambios)
 
 
-# ---------------------------------------------------------------- consultas
-
 def listar_metodos(solo_activos):
-    """Métodos de pago. La pantalla pública solo usa los activos."""
     return _consultar("""
         SELECT id_metodo_pago, nombre, requiere_comprobante, activo FROM metodo_pago
         WHERE (%s = 0 OR activo = 1) ORDER BY id_metodo_pago
@@ -55,7 +47,6 @@ def listar(estado=None, tipo=None, texto=""):
 
 
 def contar_por_estado():
-    """{'pendiente': 2, 'confirmada': 10, ...}"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -86,13 +77,7 @@ def obtener_donante(id_donante):
     """, (id_donante,), uno=True)
 
 
-# ---------------------------------------------------------------- editar donante
-
 def actualizar_donante(id_donante, datos, id_usuario, detalle):
-    """Cambia los datos de un donante (incluido su CI/NIT) y anota la bitácora, en una transacción.
-    datos: dict con ci_nit, razon_social, nombres, apellido_paterno, apellido_materno, correo, telefono, direccion.
-    Devuelve "ok", "no_existe" o "ci_repetido" (otro donante ya tiene ese CI/NIT).
-    Las donaciones del donante no se tocan: siguen ligadas a su id_donante."""
     conexion = conectar()
     try:
         cursor = conexion.cursor(dictionary=True)
@@ -126,16 +111,7 @@ def actualizar_donante(id_donante, datos, id_usuario, detalle):
         conexion.close()
 
 
-# ---------------------------------------------------------------- registrar
-
 def registrar(donante, donacion, id_usuario=None, detalle="", maximo_pendientes=None):
-    """Guarda la donación (y el donante si todavía no existe) en una sola transacción.
-    donante: dict con las columnas de la tabla donante. donacion: dict con las de donacion.
-    id_usuario: el administrador que la registra -> entra "confirmada" y se anota la bitácora.
-                None -> viene de la pantalla pública y entra "pendiente".
-    maximo_pendientes: tope de donaciones pendientes por donante (solo pantalla pública).
-    Devuelve ("ok", id_donacion) o ("limite", None). Si dos personas crean el mismo donante a la
-    vez, MySQL lanza IntegrityError (ci_nit es UNIQUE)."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -187,10 +163,7 @@ def registrar(donante, donacion, id_usuario=None, detalle="", maximo_pendientes=
         conexion.close()
 
 
-# ---------------------------------------------------------------- confirmar, rechazar, recojo
-
 def resolver(id_donacion, nuevo_estado, id_usuario, accion, detalle):
-    """Confirma o rechaza una donación pendiente. Devuelve "ok" o "ya" (ya no estaba pendiente)."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -214,9 +187,6 @@ def resolver(id_donacion, nuevo_estado, id_usuario, accion, detalle):
 
 
 def marcar_recojo(id_donacion, nuevo_estado, id_usuario, accion, detalle, id_coordinador=None):
-    """Pone el recojo en "recogido" o "cancelado". Devuelve "ok" o "ya" (el recojo ya no está abierto).
-    Un recojo está abierto mientras sea "solicitado" o "asignado".
-    id_coordinador: si lo hace un coordinador, el recojo debe estar "asignado" a él."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -240,12 +210,7 @@ def marcar_recojo(id_donacion, nuevo_estado, id_usuario, accion, detalle, id_coo
         conexion.close()
 
 
-# ---------------------------------------------------------------- coordinadores y recojos
-
 def asignar_coordinador_recojo(id_donacion, id_coordinador, id_admin, detalle):
-    """Asigna (o cambia) el coordinador de un recojo abierto: con coordinador el recojo pasa a "asignado";
-    id_coordinador None = quitarlo y vuelve a "solicitado".
-    Devuelve "ok", "ya" (el recojo ya no está abierto) o "coordinador" (cuenta inactiva)."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -258,7 +223,7 @@ def asignar_coordinador_recojo(id_donacion, id_coordinador, id_admin, detalle):
         if fila is None or fila[0] != "confirmada" or fila[1] not in ("solicitado", "asignado"):
             conexion.rollback()
             return "ya"
-        anterior = fila          # (estado, estado_recojo, coordinador anterior)
+        anterior = fila
         if id_coordinador is not None:
             cursor.execute("""
                 SELECT u.activo FROM usuario u
@@ -287,7 +252,6 @@ def asignar_coordinador_recojo(id_donacion, id_coordinador, id_admin, detalle):
 
 
 def listar_recojos(id_coordinador, estado_recojo):
-    """Recojos a domicilio de donaciones confirmadas asignados a un coordinador."""
     return _consultar(f"""
         SELECT n.id_donacion, n.descripcion_especie, n.direccion_recojo, n.fecha_recojo, n.estado_recojo,
                {_DONANTE} AS donante, d.telefono
@@ -299,7 +263,6 @@ def listar_recojos(id_coordinador, estado_recojo):
 
 
 def contar_recojos(id_coordinador):
-    """{estado_recojo: cantidad} de los recojos de un coordinador."""
     conexion = conectar()
     try:
         cursor = conexion.cursor()

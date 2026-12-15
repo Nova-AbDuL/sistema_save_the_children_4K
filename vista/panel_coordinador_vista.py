@@ -1,7 +1,4 @@
 # Vista del panel del coordinador
-# Misma barra roja con cuatro pestañas (Inicio, Voluntarios, Asistencia y Recojos)
-# y debajo el módulo que se esté viendo
-
 import tkinter as tk
 
 import config

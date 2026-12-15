@@ -1,6 +1,4 @@
 # Controlador de Olvidaste tu contraseña
-# solo comprueba que el correo exista
-
 from mysql.connector import Error as ErrorMySQL
 
 from modelo import usuario_modelo
@@ -15,7 +13,6 @@ def _error_conexion(error):
 
 class RecuperarControlador:
     def verificar_correo(self, correo):
-        #Paso 1, si sale bien Respuesta.datos trae id_usuario y usuario
         correo, error = validaciones.validar_correo(correo)
         if error:
             return Respuesta(False, "Correo no válido", error)
@@ -33,7 +30,6 @@ class RecuperarControlador:
         return Respuesta(True, datos=datos)
 
     def guardar_contrasena(self, id_usuario, nueva, repetida):
-        #Paso 2
         _, error = validaciones.validar_contrasena(nueva)
         if error:
             return Respuesta(False, "Contraseña no válida", error)

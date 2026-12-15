@@ -1,8 +1,4 @@
 # Vista del módulo Postulaciones del administrador
-# Filtros por estado y actividad, búsqueda, tabla y panel de detalle con Aceptar y Rechazar
-# El botón Designar voluntario abre una ventana
-# Solo dibuja, las reglas están en el controlador
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -21,10 +17,10 @@ class AdminPostulacionesVista(tk.Frame):
         super().__init__(padre, bg=config.FONDO)
         self.controlador = controlador
         self.filtro = "pendiente"
-        self.id_actividad = None  # None es todas las actividades
+        self.id_actividad = None
         self.id_seleccionado = None
         self.botones_filtro = {}
-        self.actividades = {}  # texto de la lista a id_actividad
+        self.actividades = {}
 
         encabezado = tk.Frame(self, bg=config.FONDO)
         encabezado.pack(fill="x", padx=28, pady=(24, 12))
@@ -40,7 +36,6 @@ class AdminPostulacionesVista(tk.Frame):
         self._armar_cuerpo()
         self.cargar()
 
-    # armado
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28)
@@ -50,7 +45,6 @@ class AdminPostulacionesVista(tk.Frame):
             boton.bind("<Button-1>", lambda e, c=clave: self._elegir_filtro(c))
             self.botones_filtro[clave] = (boton, texto)
 
-        # Lista de actividades
         respuesta = self.controlador.actividades_filtro()
         opciones = [TODAS]
         if respuesta.ok:
@@ -62,7 +56,6 @@ class AdminPostulacionesVista(tk.Frame):
         self.lista_actividades.pack(side="left", padx=(10, 0))
         self.lista_actividades.bind("<<ComboboxSelected>>", self._elegir_actividad)
 
-        # Búsqueda a la derecha
         self.texto_busqueda = tk.StringVar()
         buscar = tk.Frame(fila, bg=config.FONDO)
         buscar.pack(side="right")
@@ -96,7 +89,6 @@ class AdminPostulacionesVista(tk.Frame):
         self.detalle.pack_propagate(False)
         self._detalle_vacio()
 
-    # datos
     def cargar(self):
         respuesta = self.controlador.datos_lista(self.filtro, self.id_actividad, self.texto_busqueda.get())
         if not respuesta.ok:
@@ -128,7 +120,7 @@ class AdminPostulacionesVista(tk.Frame):
         self.cargar()
 
     def _elegir_actividad(self, evento):
-        self.id_actividad = self.actividades.get(self.lista_actividades.get())  # Todas es None
+        self.id_actividad = self.actividades.get(self.lista_actividades.get())
         self.id_seleccionado = None
         self.cargar()
 
@@ -143,7 +135,6 @@ class AdminPostulacionesVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # panel de detalle
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -179,7 +170,6 @@ class AdminPostulacionesVista(tk.Frame):
             tk.Label(fila, text=valor, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                      wraplength=150, justify="left").pack(side="left", anchor="n")
 
-    # acciones
     def _accion(self, clave, d):
         if clave == "rechazar":
             VentanaMotivo(self, d["actividad"],

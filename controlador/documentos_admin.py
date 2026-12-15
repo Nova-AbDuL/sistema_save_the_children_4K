@@ -1,6 +1,4 @@
-# Reglas para que un administrador vea y verifique los documentos de una persona
-# Las usan AdminVoluntariosControlador y AdminCoordinadoresControlador
-
+# Reglas para ver y verificar documentos de una persona
 from mysql.connector import Error as ErrorMySQL
 
 import config
@@ -20,7 +18,6 @@ def _es_admin():
 
 
 def carpeta(fila):
-    #Subcarpeta privada de la persona
     return documentos.nombre_carpeta(fila["cedula"], fila["apellido_paterno"], fila["nombres"])
 
 
@@ -29,20 +26,16 @@ def nombre_completo(fila):
 
 
 def lista(id_usuario):
-    #Documentos de la persona listos para la pantalla
     return [{"id_usuario": id_usuario, "tipo": d["tipo"], "texto": documentos.NOMBRES_TIPO[d["tipo"]],
              "estado": d["estado"]} for d in documento_modelo.listar(id_usuario)]
 
 
 def faltan_verificar(id_usuario):
-    #Textos de los documentos obligatorios que todavía no están verificados
     verificados = {d["tipo"] for d in documento_modelo.listar(id_usuario) if d["estado"] == "verificado"}
     return [texto for tipo, texto, obligatorio in documentos.TIPOS if obligatorio and tipo not in verificados]
 
 
 def abrir(id_usuario, tipo):
-    #Devuelve la ruta del archivo para abrirlo
-    #Antes anota en la bitácora quién lo abrió, si no se puede anotar no se abre
     if not _es_admin():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede ver los documentos.")
     admin = sesion.obtener()

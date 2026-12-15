@@ -1,7 +1,4 @@
-# Modelo de asistencia y faltas, solo SQL, las reglas están en el controlador
-# La asistencia solo se marca en actividades en_curso
-# Cada guardado anota la bitácora
-
+# Modelo de asistencia y faltas
 from modelo import falta_modelo
 from modelo import detalle_modelo
 from modelo.conexion import conectar
@@ -19,11 +16,7 @@ def _consultar(sql, parametros=(), uno=False):
         conexion.close()
 
 
-# actividades
-
 def listar_actividades(estado, id_coordinador=None):
-    """Actividades en_curso o finalizadas con los aceptados y cuántos ya están marcados
-    Si se pasa id_coordinador solo trae las de ese coordinador"""
     sql = """
         SELECT a.id_actividad, a.nombre, a.fecha, a.hora_inicio, a.hora_fin, a.estado,
                (SELECT COUNT(*) FROM postulacion p
@@ -58,7 +51,6 @@ def contar_por_estado(id_coordinador=None):
 
 
 def es_coordinador_de(id_actividad, id_coordinador):
-    """Revisa si el coordinador tiene asignada la actividad"""
     return _consultar("""
         SELECT 1 AS si FROM actividad_coordinador
         WHERE id_actividad = %s AND id_coordinador = %s AND activo = 1
@@ -73,8 +65,6 @@ def obtener_actividad(id_actividad):
 
 
 def listar_hoja(id_actividad):
-    """Un renglón por cada voluntario aceptado con su asistencia
-    y sus faltas sin justificar"""
     sql = f"""
         SELECT p.id_postulacion, v.id_voluntario, {_NOMBRE} AS nombre,
                s.estado, s.hora_entrada, s.hora_salida, s.observacion,
@@ -91,10 +81,6 @@ def listar_hoja(id_actividad):
 
 
 def guardar_hoja(id_actividad, filas, id_usuario, detalle):
-    """Guarda las asistencias marcadas en una sola transacción, más la bitácora
-    filas es una lista de diccionarios
-    Devuelve False si la actividad ya no está en_curso
-    Si la asistencia es nueva o cambia de estado se actualiza el historial de faltas"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -141,11 +127,7 @@ def guardar_hoja(id_actividad, filas, id_usuario, detalle):
         conexion.close()
 
 
-# faltas
-
 def listar_con_faltas(limite):
-    """Voluntarios aprobados que llegaron al límite de faltas
-    Usa la vista vista_faltas_vigentes"""
     sql = """
         SELECT id_voluntario, nombre_completo AS nombre, cedula, faltas_vigentes AS faltas
         FROM vista_faltas_vigentes
@@ -156,7 +138,6 @@ def listar_con_faltas(limite):
 
 
 def contar_faltas(id_voluntario):
-    """Faltas vigentes del voluntario"""
     return _consultar("""
         SELECT COUNT(*) AS faltas FROM falta_voluntario
         WHERE id_voluntario = %s AND estado = 'vigente'
@@ -169,9 +150,6 @@ def obtener_voluntario(id_voluntario):
 
 
 def reiniciar_faltas(id_voluntario, id_admin, motivo, detalle):
-    """Reactiva a un voluntario que sigue aprobado
-    Sus faltas vigentes pasan a anuladas, no se borran, y se guarda el motivo
-    Devuelve False si ya no está aprobado"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -192,10 +170,7 @@ def reiniciar_faltas(id_voluntario, id_admin, motivo, detalle):
         conexion.close()
 
 
-# finalizar actividad
-
 def contar_sin_marcar(id_actividad):
-    """Aceptados de la actividad que todavía no tienen asistencia"""
     return _consultar("""
         SELECT COUNT(*) AS cantidad
         FROM postulacion p LEFT JOIN asistencia s ON s.id_postulacion = p.id_postulacion

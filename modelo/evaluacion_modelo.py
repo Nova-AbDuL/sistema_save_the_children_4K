@@ -1,13 +1,9 @@
-# Modelo de la evaluación de admisión, solo SQL
-# Evaluar es guardar la evaluación y pasar al voluntario de pendiente a aprobado o rechazado
-# Todo en una sola transacción, más la bitácora
-
+# Modelo de la evaluación de admisión
 from modelo import detalle_modelo
 from modelo.conexion import conectar
 
 
 def obtener(id_voluntario):
-    """La evaluación del voluntario con el administrador que la hizo, o None"""
     conexion = conectar()
     try:
         cursor = conexion.cursor(dictionary=True)
@@ -22,8 +18,6 @@ def obtener(id_voluntario):
 
 
 def registrar(id_voluntario, e, id_admin, detalle):
-    """e tiene los datos de la evaluación
-    Devuelve False si el voluntario ya no estaba pendiente"""
     aprueba = e["decision_final"] == "aprobar"
     conexion = conectar()
     try:

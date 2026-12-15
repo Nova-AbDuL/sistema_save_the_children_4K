@@ -1,7 +1,4 @@
-# VISTA del registro de voluntarios: el formulario.
-# Muestra el error de cada campo debajo de él, en rojo. No valida nada por su cuenta:
-# le pregunta al controlador.
-
+# VISTA del registro de voluntarios
 import tkinter as tk
 from tkinter import messagebox
 
@@ -12,22 +9,17 @@ from utilidades.widgets import (AreaDesplazable, CampoArchivo, CampoFechaLista, 
 
 class RegistroVista(tk.Frame):
     def __init__(self, ventana, controlador, al_volver, al_terminar):
-        """controlador: el RegistroControlador.
-        al_volver: se llama al presionar "Volver".
-        al_terminar: se llama cuando el registro se guardó bien."""
         super().__init__(ventana, bg=config.BLANCO)
         self.controlador = controlador
         self.al_volver = al_volver
         self.al_terminar = al_terminar
-        self.campos = {}        # nombre del campo -> CampoLinea o CampoLista
-        self.documentos = {}    # tipo de documento -> CampoArchivo
+        self.campos = {}
+        self.documentos = {}
         self.guardando = False  # evita guardar dos veces si hacen doble clic
         self.dibujar()
 
-    # ------------------------------------------------------------ dibujo
 
     def dibujar(self):
-        # Barra roja de arriba
         barra = tk.Frame(self, bg=config.ROJO, height=76)
         barra.pack(fill="x")
         barra.pack_propagate(False)
@@ -42,7 +34,6 @@ class RegistroVista(tk.Frame):
         tk.Label(textos, text="Todos los campos son obligatorios, excepto el currículum", font=(config.FUENTE, 9),
                  fg=config.ROJO_CLARO, bg=config.ROJO).pack(anchor="w")
 
-        # Zona con scroll
         self.area = AreaDesplazable(self)
         self.area.pack(fill="both", expand=True)
         contenido = self.area.contenido
@@ -55,7 +46,6 @@ class RegistroVista(tk.Frame):
         derecha = tk.Frame(columnas, bg=config.BLANCO)
         derecha.grid(row=0, column=1, sticky="new", padx=(22, 0))
 
-        # ---- Columna izquierda: cuenta y datos personales
         self._seccion(izquierda, "DATOS DE LA CUENTA")
         self._campo(izquierda, "usuario", "USUARIO")
         self._campo(izquierda, "correo", "CORREO ELECTRÓNICO")
@@ -67,7 +57,6 @@ class RegistroVista(tk.Frame):
         self._campo(a, "apellido_paterno", "APELLIDO PATERNO")
         self._campo(b, "apellido_materno", "APELLIDO MATERNO")
 
-        # ---- Columna derecha: documento, contacto y emergencia
         self._seccion(derecha, "DOCUMENTO Y CONTACTO")
         a, b = self._par(derecha, pesos=(2, 1))
         self._campo(a, "cedula", "CÉDULA DE IDENTIDAD")
@@ -89,11 +78,9 @@ class RegistroVista(tk.Frame):
         for tipo, texto, _ in self.controlador.DOCUMENTOS:
             self._documento(derecha, tipo, texto.upper())
 
-        # Si cambian la contraseña o el teléfono, se vuelve a revisar el campo que depende de ellos
         self.campos["clave"].enlazar("<KeyRelease>", lambda e: self._revisar("clave2", escribiendo=True))
         self.campos["telefono"].enlazar("<KeyRelease>", lambda e: self._revisar("telefono_emergencia", escribiendo=True))
 
-        # Botones de abajo
         pie = tk.Frame(contenido, bg=config.BLANCO, width=380, height=120)
         pie.pack(pady=(26, 34))
         pie.pack_propagate(False)
@@ -106,7 +93,6 @@ class RegistroVista(tk.Frame):
         tk.Frame(padre, height=1, bg=config.GRIS_CLARO).pack(fill="x", pady=(4, 0))
 
     def _par(self, padre, pesos=(1, 1)):
-        """Crea dos columnas lado a lado dentro de padre. Devuelve (izquierda, derecha)."""
         fila = tk.Frame(padre, bg=config.BLANCO)
         fila.pack(fill="x")
         fila.columnconfigure(0, weight=pesos[0], uniform="par")
@@ -141,16 +127,11 @@ class RegistroVista(tk.Frame):
         self.campos[nombre] = campo
         return campo
 
-    # ------------------------------------------------------------ validar mientras escriben
 
     def _valores(self):
         return {nombre: campo.get() for nombre, campo in self.campos.items()}
 
     def _revisar(self, nombre, escribiendo=False):
-        """Revisa un campo con el controlador y muestra u oculta su error.
-        Mientras escriben (escribiendo=True) solo avisa los errores definitivos, como un
-        número en un nombre. Lo incompleto se avisa al salir del campo o al guardar.
-        Si está vacío no molesta: los vacíos se avisan al presionar CREAR MI CUENTA."""
         campo = self.campos[nombre]
         if campo.get().strip() == "":
             campo.sin_error()
@@ -161,7 +142,6 @@ class RegistroVista(tk.Frame):
         else:
             campo.sin_error()
 
-    # ------------------------------------------------------------ guardar
 
     def registrar(self):
         if self.guardando:
@@ -173,7 +153,6 @@ class RegistroVista(tk.Frame):
         finally:
             self.guardando = False
 
-        # Primero se limpian los errores viejos y se marcan los nuevos
         for campo in list(self.campos.values()) + list(self.documentos.values()):
             campo.sin_error()
         for nombre, mensaje in respuesta.errores.items():

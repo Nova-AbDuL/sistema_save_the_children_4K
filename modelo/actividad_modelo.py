@@ -1,6 +1,4 @@
 # Modelo de actividades y postulaciones del voluntario
-# Solo tiene SQL, las reglas están en el controlador
-
 from modelo.conexion import conectar
 
 
@@ -15,7 +13,6 @@ def _consultar(sql, parametros, uno=False):
 
 
 def listar_abiertas(id_voluntario):
-    #Actividades programadas o en curso, con los aceptados y el estado de la postulación del voluntario
     sql = """
         SELECT a.id_actividad, a.nombre, a.descripcion, a.fecha, a.hora_inicio, a.hora_fin,
                a.cupo, a.estado, a.imagen,
@@ -35,7 +32,6 @@ def listar_abiertas(id_voluntario):
 
 
 def buscar_actividad(id_actividad):
-    """Estado, cupo y aceptados de una actividad para validar antes de postular"""
     sql = """
         SELECT a.id_actividad, a.nombre, a.estado, a.cupo,
                (SELECT COUNT(*) FROM postulacion p
@@ -47,7 +43,6 @@ def buscar_actividad(id_actividad):
 
 
 def existe_postulacion(id_voluntario, id_actividad):
-    """Una postulación cancelada no cuenta, puede volver a postularse"""
     sql = """
         SELECT 1 AS existe FROM postulacion
         WHERE id_voluntario = %s AND id_actividad = %s AND estado <> 'cancelada' LIMIT 1
@@ -56,9 +51,6 @@ def existe_postulacion(id_voluntario, id_actividad):
 
 
 def crear_postulacion(id_voluntario, id_actividad, motivo):
-    #Guarda la postulación
-    #El estado, el origen y la fecha los pone MySQL con los valores por defecto
-    #Si ya había una cancelada se vuelve a abrir en vez de crear otra
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -77,7 +69,6 @@ def crear_postulacion(id_voluntario, id_actividad, motivo):
 
 
 def listar_postulaciones(id_voluntario):
-    #Todas las postulaciones del voluntario, de la más nueva a la más antigua
     sql = """
         SELECT p.id_postulacion, p.estado, p.origen, p.fecha_postulacion, p.fecha_resolucion,
                p.observacion, a.nombre, a.fecha, a.hora_inicio, a.hora_fin,
@@ -98,7 +89,6 @@ def buscar_postulacion(id_postulacion):
 
 
 def cancelar_postulacion(id_postulacion):
-    #El voluntario cancela su postulación pendiente, pasa a cancelada
     sql = """
         UPDATE postulacion SET estado = 'cancelada', observacion = 'Retirada por el voluntario'
         WHERE id_postulacion = %s AND estado = 'pendiente'

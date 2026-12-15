@@ -1,10 +1,6 @@
-# MODELO de reportes: solo consultas SQL que suman y agrupan. No cambia datos (salvo anotar
-# en la bitácora cuando se exporta un reporte). desde y hasta son AAAA-MM-DD o "" (sin límite).
-
+# MODELO de reportes
 from modelo.conexion import conectar
 
-# Una sesión necesita al menos esta cantidad de asistencias marcadas para entrar al reporte de retención
-# (con 2 o 3 personas el porcentaje no dice nada).
 MIN_MARCADOS_SESION = 5
 
 
@@ -19,8 +15,6 @@ def _consultar(sql, parametros=()):
 
 
 def horas_por_voluntario(desde, hasta):
-    """Por cada voluntario con asistencia marcada en actividades del período:
-    presencias con salida, horas (salida - entrada) y ausencias."""
     return _consultar("""
         SELECT CONCAT(u.nombres, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno, '')) AS nombre,
                u.cedula,
@@ -58,7 +52,6 @@ def participacion_por_actividad(desde, hasta):
 
 
 def donaciones_dinero(desde, hasta):
-    """Solo las confirmadas, por mes y moneda."""
     return _consultar("""
         SELECT CONCAT(YEAR(fecha), '-', LPAD(MONTH(fecha), 2, '0')) AS mes, moneda, COUNT(*) AS cantidad, SUM(monto) AS total
         FROM donacion
@@ -70,7 +63,6 @@ def donaciones_dinero(desde, hasta):
 
 
 def donaciones_especie(desde, hasta):
-    """Solo las confirmadas, por tipo (ropa, alimentos, insumos, otro)."""
     return _consultar("""
         SELECT tipo, COUNT(*) AS cantidad,
                COALESCE(SUM(modalidad_entrega = 'recojo_domicilio'), 0) AS con_recojo,
@@ -85,7 +77,6 @@ def donaciones_especie(desde, hasta):
 
 
 def voluntarios_por_estado(desde, hasta):
-    """Cuántos voluntarios hay en cada estado. El período filtra por la fecha de registro."""
     return _consultar("""
         SELECT estado, COUNT(*) AS cantidad
         FROM voluntario
@@ -95,8 +86,6 @@ def voluntarios_por_estado(desde, hasta):
 
 
 def asistencia_por_sesion(desde, hasta):
-    """Una fila por actividad FINALIZADA con al menos MIN_MARCADOS_SESION asistencias marcadas, de la más
-    antigua a la más reciente: cuántos tienen asistencia marcada y cuántos estuvieron presentes."""
     return _consultar("""
         SELECT ac.nombre, ac.fecha,
                COUNT(a.id_asistencia) AS marcados,

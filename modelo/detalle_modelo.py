@@ -1,12 +1,8 @@
-# Modelo del detalle de la bitácora, guarda qué campo cambió y de qué valor a cuál
-# Lo escribe el programa en la misma transacción del cambio
-# Si algo falla no queda ni el cambio ni el detalle
-
+# Modelo del detalle de la bitácora
 from modelo.conexion import conectar
 
 
 def _texto(valor):
-    """Valor que se guarda, texto de hasta 255 caracteres"""
     if valor is None:
         return None
     if isinstance(valor, bool):
@@ -15,9 +11,6 @@ def _texto(valor):
 
 
 def anotar(cursor, id_usuario, accion, tabla, id_registro, detalle, cambios=None):
-    """Inserta la fila de la bitácora y una fila de detalle por cada campo que cambió
-    cambios es una lista de (campo, valor_anterior, valor_nuevo)
-    Los campos que no cambiaron se ignoran"""
     cursor.execute("""
         INSERT INTO bitacora (id_usuario, accion, tabla_afectada, id_registro, detalle)
         VALUES (%s, %s, %s, %s, %s)
@@ -33,7 +26,6 @@ def anotar(cursor, id_usuario, accion, tabla, id_registro, detalle, cambios=None
 
 
 def listar(id_bitacora):
-    """Los cambios de campo de una fila de la bitácora"""
     conexion = conectar()
     try:
         cursor = conexion.cursor(dictionary=True)

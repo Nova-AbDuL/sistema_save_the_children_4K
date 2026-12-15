@@ -1,7 +1,4 @@
-# Vista Recojos del coordinador, las donaciones que debe recoger en el domicilio del donante
-# Tabla a la izquierda y detalle con los botones a la derecha
-# Solo dibuja
-
+# Vista Recojos del coordinador
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -56,7 +53,6 @@ class RecojosVista(tk.Frame):
         self._detalle_vacio()
         self.cargar()
 
-    # datos
     def cargar(self):
         respuesta = self.controlador.datos_lista(self.filtro)
         if not respuesta.ok:
@@ -97,7 +93,6 @@ class RecojosVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # detalle
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -131,7 +126,6 @@ class RecojosVista(tk.Frame):
             tk.Label(fila, text=valor, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                      wraplength=170, justify="left").pack(side="left", anchor="n")
 
-    # acciones
     def _accion(self, clave, d):
         if clave == "no_recogido":
             VentanaMotivo(self, d["titulo"], lambda motivo: self.controlador.no_se_pudo(d["id_donacion"], motivo),

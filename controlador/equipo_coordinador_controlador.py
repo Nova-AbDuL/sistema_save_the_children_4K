@@ -1,5 +1,4 @@
-# Controlador Voluntarios del coordinador, añadir voluntarios a sus actividades
-
+# Controlador Voluntarios del coordinador
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError
 
@@ -30,7 +29,6 @@ class EquipoCoordinadorControlador:
         return Respuesta(False, "Sin permiso", "Solo un coordinador puede ver sus actividades.")
 
     def _revisar(self, id_actividad):
-        """Devuelve (id_coordinador, None) si puede trabajar con la actividad o (None, error)"""
         id_coordinador = self._id_coordinador()
         if id_coordinador is None:
             return None, self._sin_permiso()
@@ -38,7 +36,6 @@ class EquipoCoordinadorControlador:
             return None, Respuesta(False, "Sin permiso", "Esa actividad no está asignada a ti.")
         return id_coordinador, None
 
-    # lista
     def datos_lista(self):
         id_coordinador = self._id_coordinador()
         if id_coordinador is None:
@@ -55,7 +52,6 @@ class EquipoCoordinadorControlador:
             "cupos": f"{f['aceptados']} de {f['cupo']}",
         } for f in filas]})
 
-    # detalle
     def datos_detalle(self, id_actividad):
         try:
             _, error = self._revisar(id_actividad)
@@ -79,9 +75,7 @@ class EquipoCoordinadorControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # añadir
     def voluntarios_disponibles(self, id_actividad):
-        #Voluntarios aprobados que todavía no están en la actividad
         try:
             _, error = self._revisar(id_actividad)
             if error:

@@ -1,5 +1,4 @@
-# Vista de las horas de voluntariado, solo cuentan las actividades a las que asistió
-
+# Vista de las horas de voluntariado
 import tkinter as tk
 from tkinter import ttk
 

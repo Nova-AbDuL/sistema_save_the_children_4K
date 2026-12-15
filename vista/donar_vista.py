@@ -1,6 +1,4 @@
-# VISTA de la pantalla pública "Quiero donar" (no hace falta tener cuenta).
-# Muestra el formulario de donación. No valida nada por su cuenta: le pregunta al controlador.
-
+# VISTA de la pantalla pública "Quiero donar"
 import tkinter as tk
 from tkinter import messagebox
 
@@ -11,8 +9,6 @@ from vista.formulario_donacion import FormularioDonacion
 
 class DonarVista(tk.Frame):
     def __init__(self, ventana, controlador, al_volver):
-        """controlador: el DonarControlador.
-        al_volver: se llama al presionar "Volver" o cuando la donación se guardó."""
         super().__init__(ventana, bg=config.BLANCO)
         self.controlador = controlador
         self.al_volver = al_volver

@@ -1,5 +1,4 @@
 # Controlador del módulo Asistencia del administrador
-
 from mysql.connector import Error as ErrorMySQL
 
 import config
@@ -10,7 +9,6 @@ from utilidades.respuesta import Respuesta
 
 FILTROS = [("en_curso", "En curso"), ("finalizada", "Finalizadas")]
 
-# (clave en la base, texto que se muestra)
 ESTADOS = [("presente", "Presente"), ("ausente", "Ausente"), ("justificada", "Justificada")]
 CLAVE_DE = {texto: clave for clave, texto in ESTADOS}
 TEXTO_DE = {clave: texto for clave, texto in ESTADOS}
@@ -29,29 +27,22 @@ class AsistenciaControlador:
         return FILTROS
 
     def textos_estado(self):
-        #Textos de la lista de cada voluntario
         return [texto for _, texto in ESTADOS]
 
     def _es_admin(self):
         usuario = sesion.obtener()
         return usuario is not None and usuario["id_rol"] == config.ROL_ADMINISTRADOR
 
-    # Puntos que cambia AsistenciaCoordinadorControlador
-    # El coordinador solo marca la asistencia de sus actividades y no puede justificar faltas
     def _autorizado(self):
-        #Revisa si quien tiene la sesión puede ver y marcar asistencia
         return self._es_admin()
 
     def _id_coordinador(self):
-        #None es que ve todas las actividades (administrador)
         return None
 
     def _puede_en(self, id_actividad):
-        #Revisa si puede trabajar con esta actividad
         return True
 
     def _revisar_permiso_fila(self, fila, fila_bd):
-        #Devuelve un mensaje de error si no puede guardar esa fila, o vacío si puede
         return ""
 
     def _aviso_limite(self, llegaron):
@@ -62,7 +53,6 @@ class AsistenciaControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
 
-    # lista de actividades
     def datos_lista(self, estado="en_curso"):
         if not self._autorizado():
             return self._sin_permiso()
@@ -84,7 +74,6 @@ class AsistenciaControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # hoja de asistencia
     def datos_hoja(self, id_actividad):
         if not self._autorizado():
             return self._sin_permiso()
@@ -104,7 +93,7 @@ class AsistenciaControlador:
             "editable": a["estado"] == "en_curso",
             "fecha_texto": formatos.fecha_con_dia(a["fecha"]),
             "horario": formatos.rango_horas(a["hora_inicio"], a["hora_fin"]),
-            "hora_inicio": formatos.hora(a["hora_inicio"]),  # se proponen al marcar Presente
+            "hora_inicio": formatos.hora(a["hora_inicio"]),
             "hora_fin": formatos.hora(a["hora_fin"]),
             "filas": [{
                 "id_postulacion": f["id_postulacion"],
@@ -119,9 +108,6 @@ class AsistenciaControlador:
         return Respuesta(True, datos=datos)
 
     def guardar(self, id_actividad, filas):
-        #filas es una lista de diccionarios tal como están en pantalla
-        #Revisa todas las filas, si alguna tiene error no se guarda nada
-        #y Respuesta.errores dice cuáles
         if not self._autorizado():
             return self._sin_permiso()
         admin = sesion.obtener()
@@ -144,10 +130,10 @@ class AsistenciaControlador:
             if id_post not in hoja:
                 return Respuesta(False, "Datos no válidos", "Hay un voluntario que ya no está aceptado en esta actividad.")
             if fila["estado"] == "":
-                continue  # sin marcar, todavía no se guarda
+                continue
             error = self._revisar_permiso_fila(fila, hoja[id_post])
             if error == "omitir":
-                continue  # fila que este usuario no puede cambiar y no cambió
+                continue
             if error:
                 errores[id_post] = error
                 continue
@@ -172,7 +158,6 @@ class AsistenciaControlador:
             hecho = modelo.guardar_hoja(id_actividad, limpias, admin["id_usuario"], detalle[:255])
             if not hecho:
                 return Respuesta(False, "Ya fue modificada", "La actividad cambió de estado hace un momento. Se actualizará.")
-            # Revisa si alguien llegó al límite de faltas con este guardado
             llegaron = []
             for f in limpias:
                 if f["estado"] == "ausente":
@@ -188,7 +173,6 @@ class AsistenciaControlador:
         return Respuesta(True, "Asistencia guardada", mensaje, tipo="info", datos={"llegaron": llegaron})
 
     def _revisar_fila(self, fila):
-        #Devuelve (datos_limpios, mensaje_de_error)
         estado = CLAVE_DE.get(fila["estado"])
         if estado is None:
             return None, "Elige presente, ausente o justificada."
@@ -213,9 +197,7 @@ class AsistenciaControlador:
                 limpia["hora_salida"] = salida
         return limpia, ""
 
-    # faltas
     def datos_avisos(self):
-        #Voluntarios aprobados que llegaron al límite de faltas sin justificar
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -230,7 +212,6 @@ class AsistenciaControlador:
         return Respuesta(True, datos=datos)
 
     def dar_de_baja(self, id_voluntario):
-        #Pasa al voluntario a inactivo y desactiva su cuenta, decide el administrador
         if not self._es_admin():
             return self._sin_permiso()
         admin = sesion.obtener()
@@ -255,9 +236,6 @@ class AsistenciaControlador:
         return Respuesta(True, "Listo", mensaje, tipo="info")
 
     def reiniciar_faltas(self, id_voluntario, motivo):
-        #Reactiva al voluntario que sigue activo, sus faltas vigentes se anulan
-        #y el conteo vuelve a 0
-        #El motivo es obligatorio y se guarda en la reactivación
         if not self._es_admin():
             return self._sin_permiso()
         motivo = " ".join(motivo.split())

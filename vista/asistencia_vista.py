@@ -1,9 +1,4 @@
 # Vista del módulo Asistencia del administrador
-# - Arriba el aviso de voluntarios que llegaron al límite de faltas
-# - A la izquierda las actividades en curso o finalizadas
-# - A la derecha la hoja de asistencia con un renglón por cada voluntario
-# Solo dibuja, las reglas están en el controlador
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -15,8 +10,6 @@ from vista.ventanas_voluntario import VentanaMotivo
 
 
 class FilaAsistencia(tk.Frame):
-    """Un renglón de la hoja con nombre, estado, hora de entrada, hora de salida y observación"""
-
     def __init__(self, padre, datos, textos_estado, editable, hora_inicio, hora_fin):
         super().__init__(padre, bg=config.BLANCO)
         self.id_postulacion = datos["id_postulacion"]
@@ -62,7 +55,6 @@ class FilaAsistencia(tk.Frame):
         return caja
 
     def _ajustar_horas(self):
-        """Las horas solo se usan si está presente"""
         habilitar = "normal" if self.estado.get() == "Presente" and self.editable else "disabled"
         self.entrada.config(state=habilitar)
         self.salida.config(state=habilitar)
@@ -71,7 +63,6 @@ class FilaAsistencia(tk.Frame):
         self.sin_error()
         if self.estado.get() == "Presente":
             self._ajustar_horas()
-            # Se proponen las horas programadas y el administrador corrige a quien llegó tarde o se fue antes
             for caja, valor in ((self.entrada, self.hora_inicio), (self.salida, self.hora_fin)):
                 if caja.get().strip() == "":
                     caja.insert(0, valor)
@@ -82,7 +73,6 @@ class FilaAsistencia(tk.Frame):
             self._ajustar_horas()
 
     def poner_presente(self):
-        """Para el botón Todos presentes, solo a quienes aún no tienen estado"""
         if self.editable and self.estado.get() == "":
             self.estado.set("Presente")
             self._al_cambiar_estado(None)
@@ -105,8 +95,8 @@ class AsistenciaVista(tk.Frame):
         self.controlador = controlador
         self.filtro = "en_curso"
         self.id_seleccionado = None
-        self.hoja = None  # datos de la hoja que se muestra
-        self.filas = {}  # id_postulacion a FilaAsistencia
+        self.hoja = None
+        self.filas = {}
         self.botones_filtro = {}
 
         tk.Label(self, text="Asistencia", font=tema.f(20, "bold"), fg=config.NEGRO,
@@ -120,7 +110,6 @@ class AsistenciaVista(tk.Frame):
         self._armar_cuerpo()
         self.cargar()
 
-    # armado
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28, pady=(8, 0))
@@ -148,7 +137,6 @@ class AsistenciaVista(tk.Frame):
         self.derecha.pack(side="left", fill="both", expand=True, padx=(14, 0))
         self._hoja_vacia()
 
-    # datos
     def cargar(self):
         self._pintar_avisos()
         respuesta = self.controlador.datos_lista(self.filtro)
@@ -182,7 +170,6 @@ class AsistenciaVista(tk.Frame):
             self.id_seleccionado = int(seleccion[0])
             self._mostrar_hoja(self.id_seleccionado)
 
-    # avisos de faltas
     def _pintar_avisos(self):
         for widget in self.zona_avisos.winfo_children():
             widget.destroy()
@@ -216,7 +203,6 @@ class AsistenciaVista(tk.Frame):
                       pregunta="¿Por qué se le da otra oportunidad?", boton="Reactivar",
                       nota="Obligatorio (mínimo 5 caracteres). Sus faltas se anulan pero siguen en el historial; queda en la bitácora.")
 
-    # hoja de asistencia
     def _limpiar_derecha(self):
         for widget in self.derecha.winfo_children():
             widget.destroy()

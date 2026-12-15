@@ -1,8 +1,4 @@
-# Ventanitas del módulo Actividades del administrador:
-#   VentanaActividad -> formulario para crear o editar una actividad
-#   VentanaLugar     -> formulario para agregar un lugar nuevo
-# Solo dibujan: las validaciones y las reglas están en el controlador.
-
+# Ventanitas del módulo Actividades del administrador
 import os
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -15,10 +11,9 @@ from vista.ventanas_voluntario import VentanaBase
 
 
 def _poner(campo, valor):
-    """Escribe un valor en un campo (sirve para los de texto y para las listas)."""
     if isinstance(campo, CampoLista):
         campo.lista.set(valor)
-    elif hasattr(campo, "poner"):        # texto de varias líneas, fecha
+    elif hasattr(campo, "poner"):
         campo.poner(valor)
     else:
         campo.entrada.delete(0, "end")
@@ -26,8 +21,6 @@ def _poner(campo, valor):
 
 
 class _FormularioBase(VentanaBase):
-    """Parte común: título, zona con scroll para los campos y botones abajo."""
-
     def __init__(self, padre, controlador, titulo, ancho, alto):
         super().__init__(padre, titulo, ancho, alto)
         self.controlador = controlador
@@ -75,7 +68,6 @@ class _FormularioBase(VentanaBase):
         return campo
 
     def _fecha(self, padre, nombre, titulo, minimo, maximo, al_elegir=None):
-        """Fecha con calendario: no se escribe y no deja elegir días fuera del rango."""
         campo = CampoFecha(padre, titulo, minimo, maximo, margen=0)
         campo.enlazar("<<ComboboxSelected>>", lambda e, n=nombre: self._revisar(n))
         if al_elegir:
@@ -84,7 +76,6 @@ class _FormularioBase(VentanaBase):
         return campo
 
     def _hora(self, padre, nombre, titulo, al_elegir=None):
-        """Lista de horas: el controlador dice cuáles se ofrecen."""
         campo = CampoHora(padre, titulo, [], margen=0)
         campo.enlazar("<<ComboboxSelected>>", lambda e, n=nombre: self._revisar(n))
         if al_elegir:
@@ -96,7 +87,6 @@ class _FormularioBase(VentanaBase):
         return {nombre: campo.get() for nombre, campo in self.campos.items()}
 
     def _revisar(self, nombre, escribiendo=False):
-        """Muestra u oculta el error de un campo. Los vacíos se avisan al guardar."""
         campo = self.campos[nombre]
         if campo.get().strip() == "":
             campo.sin_error()
@@ -120,8 +110,6 @@ class _FormularioBase(VentanaBase):
 
 class VentanaActividad(_FormularioBase):
     def __init__(self, padre, controlador, al_guardar, id_actividad=None, valores=None):
-        """id_actividad=None crea una actividad nueva; con id, edita esa (valores = datos actuales).
-        al_guardar(id) se llama cuando se guardó bien."""
         titulo = "Nueva actividad" if id_actividad is None else "Editar actividad"
         super().__init__(padre, controlador, titulo, 700, 680)
         self.id_actividad = id_actividad
@@ -151,7 +139,6 @@ class VentanaActividad(_FormularioBase):
         self._hora(izq, "hora_inicio", "HORA DE INICIO", self._al_cambiar_inicio)
         self._hora(der, "hora_fin", "HORA DE FIN")
 
-        # Foto (opcional)
         tk.Label(c, text="FOTO (OPCIONAL, JPG O PNG)", font=tema.f(8, "bold"), fg=config.GRIS,
                  bg=config.BLANCO).pack(anchor="w", pady=(14, 4))
         fila = tk.Frame(c, bg=config.BLANCO)
@@ -174,9 +161,7 @@ class VentanaActividad(_FormularioBase):
         boton_pequeno(self.botones, "Cancelar", self.destroy, "borde").pack(side="right", padx=(0, 10))
         self.campos["nombre"].enfocar()
 
-    # ---------- Fecha y horas (las listas de horas las decide el controlador) ----------
     def _actualizar_horas(self):
-        """Pide al controlador las horas permitidas para la fecha y el inicio elegidos."""
         v = self._valores()
         horas = self.controlador.horarios(v["fecha"], v["hora_inicio"])
         self.campos["hora_inicio"].opciones(horas["inicio"])
@@ -228,7 +213,6 @@ class VentanaActividad(_FormularioBase):
 
 class VentanaLugar(_FormularioBase):
     def __init__(self, padre, controlador, al_crear):
-        """al_crear(nombre) se llama cuando el lugar se guardó bien."""
         super().__init__(padre, controlador, "Nuevo lugar", 480, 560)
         self.al_crear = al_crear
         c = self.cuerpo

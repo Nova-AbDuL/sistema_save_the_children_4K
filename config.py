@@ -1,4 +1,4 @@
-# Configuración general de la aplicación.
+# Configuración general de la aplicación
 DB_HOST = "localhost"
 DB_PUERTO = 3306
 DB_USUARIO = "root"
@@ -15,7 +15,6 @@ ESTADO_VOL_PENDIENTE = "pendiente"
 
 EDAD_MINIMA = 18
 
-# Horario permitido para crear actividades las horas se eligen de una lista
 HORA_ACTIVIDAD_MIN = "06:00"
 HORA_ACTIVIDAD_MAX = "21:00"
 PASO_MINUTOS = 15
@@ -26,12 +25,10 @@ MACRODISTRITOS = ["Centro", "Cotahuma", "Max Paredes", "Periférica", "San Anton
 
 FALTAS_LIMITE = 5
 
-# Documentos de los voluntarios
 import os
 CARPETA_DOCUMENTOS = os.path.join(os.path.expanduser("~"), "voluntariado_documentos")
 TAMANO_MAX_DOCUMENTO = 3 * 1024 * 1024
 
-# colores usados
 ROJO = "#DA291C"
 ROJO_OSCURO = "#A81F15"
 ROJO_CLARO = "#FBE3E1"

@@ -1,14 +1,7 @@
-# Modelo de la tabla documento_usuario, solo SQL
-# Una fila por persona
-# Cada documento son dos columnas, tipo_archivo y tipo_verificado
-# El archivo no está en la base de datos, queda en la carpeta privada
-# Nada se borra
-
+# Modelo de la tabla documento_usuario
 from modelo import detalle_modelo
 from modelo.conexion import conectar
 
-# Los nombres de columna salen de esta lista fija
-# por eso es seguro armarlos dentro del SQL
 TIPOS = ("ci", "antecedentes", "acuerdo_conducta", "solicitud", "cv")
 
 
@@ -19,8 +12,6 @@ def _columnas(tipo):
 
 
 def insertar(cursor, id_usuario, documentos, verificado, id_admin=None):
-    """Guarda los documentos de una persona en la transacción que ya está abierta
-    verificado es True si ya nacen verificados"""
     columnas = ["id_usuario"]
     valores = [id_usuario]
     for tipo, nombre_archivo in documentos:
@@ -51,7 +42,6 @@ def _fila(id_usuario):
 
 
 def listar(id_usuario):
-    """Documentos que presentó la persona en orden fijo"""
     fila = _fila(id_usuario)
     if fila is None:
         return []
@@ -64,7 +54,6 @@ def listar(id_usuario):
 
 
 def obtener(id_usuario, tipo):
-    """Un documento con los datos de su dueño, o None"""
     _columnas(tipo)
     fila = _fila(id_usuario)
     if fila is None or not fila.get(tipo + "_archivo"):
@@ -76,7 +65,6 @@ def obtener(id_usuario, tipo):
 
 
 def anotar_bitacora(id_admin, accion, id_usuario, detalle):
-    """Anota en la bitácora que un administrador abrió un documento"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -90,8 +78,6 @@ def anotar_bitacora(id_admin, accion, id_usuario, detalle):
 
 
 def verificar(id_usuario, tipo, id_admin, detalle):
-    """Marca el documento como verificado y lo anota en la bitácora
-    Devuelve False si ya estaba verificado o no existe"""
     archivo, ok = _columnas(tipo)
     conexion = conectar()
     try:

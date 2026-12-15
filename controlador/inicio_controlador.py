@@ -1,7 +1,4 @@
-# Controlador de la pantalla de Inicio del administrador, junta los números del día
-# Por atender son las cosas que esperan una decisión del administrador
-# y cada una lleva al módulo donde se atiende
-
+# Controlador de la pantalla de Inicio del administrador
 from datetime import date
 
 from mysql.connector import Error as ErrorMySQL
@@ -33,7 +30,6 @@ class InicioControlador:
             return Respuesta(False, "Error", "No se pudo conectar a la base de datos.\n\nDetalle: " + str(error),
                              tipo="error")
 
-        # (icono, título, número, módulo al que lleva)
         por_atender = [
             ("voluntarios", "Voluntarios por aprobar", n["voluntarios_pendientes"], "voluntarios"),
             ("check", "Postulaciones pendientes", n["postulaciones_pendientes"], "postulaciones"),

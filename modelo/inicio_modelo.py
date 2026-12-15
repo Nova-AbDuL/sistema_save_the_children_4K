@@ -1,5 +1,4 @@
-# Modelo de la pantalla de Inicio del administrador, solo consultas de conteo y listas cortas
-
+# Modelo de la pantalla de Inicio del administrador
 from modelo.conexion import conectar
 
 
@@ -14,7 +13,6 @@ def _consultar(sql, parametros=(), uno=False):
 
 
 def contar():
-    """Todos los números de las tarjetas en una sola consulta"""
     return _consultar("""
         SELECT
           (SELECT COUNT(*) FROM voluntario WHERE estado = 'pendiente') AS voluntarios_pendientes,
@@ -32,7 +30,6 @@ def contar():
 
 
 def donado_este_mes():
-    """Dinero confirmado del mes actual por moneda"""
     return _consultar("""
         SELECT moneda, SUM(monto) AS total FROM donacion
         WHERE tipo = 'dinero' AND estado = 'confirmada'
@@ -42,7 +39,6 @@ def donado_este_mes():
 
 
 def proximas_actividades(cantidad):
-    """Actividades en curso y próximas programadas con sus cupos ocupados"""
     return _consultar("""
         SELECT ac.nombre, ac.fecha, ac.hora_inicio, ac.estado, ac.cupo,
                (SELECT COUNT(*) FROM postulacion p

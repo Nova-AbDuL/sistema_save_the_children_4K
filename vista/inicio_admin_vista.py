@@ -1,8 +1,4 @@
 # Vista de Inicio del administrador
-# Saludo, lo que espera una decisión, un resumen de números,
-# las próximas actividades y los últimos movimientos
-# Solo dibuja
-
 import tkinter as tk
 
 import config
@@ -26,7 +22,6 @@ class InicioAdminVista(Pagina):
             anchor="w", pady=(26, 0))
         tk.Label(c, text=d["fecha"].capitalize(), font=tema.f(10), fg=config.GRIS, bg=config.FONDO).pack(anchor="w")
 
-        # Por atender
         texto = ("Hay cosas esperando tu revisión" if d["pendientes_total"] else "No hay nada pendiente. ¡Buen trabajo!")
         tk.Label(c, text=texto, font=tema.f(12, "bold"), fg=config.NEGRO, bg=config.FONDO).pack(anchor="w", pady=(20, 8))
         fila = self._fila(c)
@@ -35,7 +30,6 @@ class InicioAdminVista(Pagina):
                                           (lambda m=modulo: panel.ir_a(m)) if numero else None)
             tarjeta.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
 
-        # Resumen
         tk.Label(c, text="Resumen", font=tema.f(12, "bold"), fg=config.NEGRO, bg=config.FONDO).pack(anchor="w",
                                                                                                       pady=(22, 8))
         fila = self._fila(c)
@@ -43,7 +37,6 @@ class InicioAdminVista(Pagina):
             tarjeta_estadistica(fila, icono, titulo, valor).grid(row=0, column=i, sticky="nsew",
                                                                  padx=(0 if i == 0 else 8, 0))
 
-        # Actividades y movimientos
         abajo = tk.Frame(c, bg=config.FONDO)
         abajo.pack(fill="x", pady=(22, 0))
         abajo.columnconfigure((0, 1), weight=1, uniform="abajo")

@@ -1,9 +1,4 @@
-# CONTROLADOR del módulo "Reportes" del administrador.
-# Cada reporte se puede ver en pantalla y exportar a un archivo CSV (se abre con Excel o LibreOffice).
-# Reglas: solo un administrador; las fechas del período son opcionales (DD/MM/AAAA) y
-# "Desde" no puede ser después de "Hasta". Las donaciones rechazadas y pendientes NO cuentan.
-# No usa tkinter.
-
+# CONTROLADOR del módulo "Reportes" del administrador
 import csv
 from datetime import date
 
@@ -14,7 +9,6 @@ from modelo import reporte_modelo as modelo
 from utilidades import formatos, sesion, validaciones as val
 from utilidades.respuesta import Respuesta
 
-# (clave, nombre, para qué sirve, qué fecha filtra)
 REPORTES = [
     ("horas", "Horas por voluntario", "Cuántas horas y actividades hizo cada voluntario.", "fecha de la actividad"),
     ("actividades", "Participación por actividad", "Cuántos asistieron, faltaron o justificaron en cada actividad.",
@@ -29,7 +23,7 @@ REPORTES = [
      "fecha de la actividad"),
 ]
 
-META_ASISTENCIA = 60      # % mínimo de asistencia que se espera en cada sesión
+META_ASISTENCIA = 60
 ESTADOS_VOLUNTARIO = [("aprobado", "Aprobados"), ("pendiente", "Pendientes"), ("rechazado", "Rechazados"),
                       ("inactivo", "Inactivos")]
 
@@ -37,7 +31,6 @@ ESTADOS_ACTIVIDAD = {"programada": "Programada", "en_curso": "En curso", "finali
                      "cancelada": "Cancelada"}
 TIPOS_ESPECIE = {"ropa": "Ropa", "alimentos": "Alimentos", "insumos": "Insumos", "otro": "Otro"}
 
-# Columnas de cada reporte: (título, ancho, alineación "w" izquierda o "e" derecha)
 COLUMNAS = {
     "horas": [("Voluntario", 230, "w"), ("Cédula", 90, "w"), ("Actividades", 90, "e"), ("Horas", 80, "e"),
               ("Faltas", 70, "e")],
@@ -76,8 +69,12 @@ class ReportesControlador:
     def lista(self):
         return REPORTES
 
+    @staticmethod
+    def rango_periodo():
+        hoy = date.today()
+        return date(hoy.year - 3, 1, 1), date(hoy.year + 1, 12, 31)
+
     def _periodo(self, desde, hasta):
-        """Devuelve (desde_iso, hasta_iso, errores)."""
         errores = {}
         desde_iso, error = val.validar_fecha_filtro(desde)
         if error:
@@ -86,12 +83,10 @@ class ReportesControlador:
         if error:
             errores["hasta"] = str(error)
         if not errores and desde_iso and hasta_iso and desde_iso > hasta_iso:
-            errores["desde"] = "\"Desde\" no puede ser después de \"Hasta\"."
+            errores["desde"] = "La fecha \"Desde\" debe ser anterior a la fecha \"Hasta\"."
         return desde_iso, hasta_iso, errores
 
-    # ---------- Generar ----------
     def generar(self, clave, desde="", hasta=""):
-        """datos = {"titulo", "columnas": [(título, ancho, alineación)], "filas": [[texto,...]], "resumen"}"""
         if not self._es_admin():
             return self._sin_permiso()
         if clave not in COLUMNAS:
@@ -99,7 +94,7 @@ class ReportesControlador:
         desde_iso, hasta_iso, errores = self._periodo(desde, hasta)
         if errores:
             return Respuesta(False, "Revisa las fechas", " ".join(errores.values()), errores=errores)
-        grafico = None          # solo algunos reportes traen gráfico
+        grafico = None
         try:
             if clave == "horas":
                 filas, resumen = self._horas(modelo.horas_por_voluntario(desde_iso, hasta_iso))
@@ -166,7 +161,6 @@ class ReportesControlador:
 
     @staticmethod
     def _estados(datos):
-        """Barras: voluntarios por estado con su porcentaje. Los inactivos solo salen si hay."""
         cantidades = {d["estado"]: int(d["cantidad"]) for d in datos}
         total = sum(cantidades.values())
         if total == 0:
@@ -185,11 +179,9 @@ class ReportesControlador:
 
     @staticmethod
     def _numero(valor):
-        """5.0 -> '5', 5.25 -> '5.25' (sin ceros de sobra)."""
         return f"{valor:.2f}".rstrip("0").rstrip(".")
 
     def _retencion(self, datos):
-        """Líneas: tasa de asistencia por sesión + recta de mínimos cuadrados f(t) = m·t + b."""
         if not datos:
             return [], "", None
         puntos, filas = [], []
@@ -229,12 +221,10 @@ class ReportesControlador:
                     resumen += f" · llegaría a la meta de {META_ASISTENCIA} % en la sesión {t_meta:.1f}"
         return filas, resumen, grafico
 
-    # ---------- Exportar ----------
     def nombre_sugerido(self, clave):
         return f"reporte_{clave}_{date.today().isoformat()}.csv"
 
     def exportar(self, clave, desde, hasta, ruta):
-        """Guarda el reporte como CSV en la ruta elegida y lo anota en la bitácora."""
         respuesta = self.generar(clave, desde, hasta)
         if not respuesta.ok:
             return respuesta
@@ -245,7 +235,6 @@ class ReportesControlador:
             ruta += ".csv"
         d = respuesta.datos
         try:
-            # utf-8-sig: así Excel muestra bien las tildes
             with open(ruta, "w", newline="", encoding="utf-8-sig") as archivo:
                 escritor = csv.writer(archivo)
                 escritor.writerow([d["titulo"]])

@@ -1,5 +1,4 @@
-# Vista de Mi perfil, solo lectura
-
+# Vista de Mi perfil
 import tkinter as tk
 
 import config

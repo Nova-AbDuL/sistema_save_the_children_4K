@@ -1,6 +1,4 @@
 # Controlador del módulo Voluntarios del administrador
-# Listar, buscar, ver el detalle y aprobar, rechazar, desactivar o reactivar
-
 from mysql.connector import Error as ErrorMySQL
 
 import config
@@ -11,7 +9,6 @@ from utilidades.respuesta import Respuesta
 
 MOTIVO_MAX = 200
 
-# (clave, texto que se muestra), el filtro None es todos
 FILTROS = [
     ("pendiente", "Pendientes"),
     ("aprobado", "Aprobados"),
@@ -20,16 +17,11 @@ FILTROS = [
     (None, "Todos"),
 ]
 
-# Acciones de un solo paso
-# Cada una dice desde qué estado, a qué estado pasa, si la cuenta queda activa y qué se anota en la bitácora
-# Aprobar o rechazar no está aquí, se hace con la evaluación de admisión
-# Reactivar tampoco, pide un motivo
 ACCIONES = {
     "desactivar": dict(desde="aprobado",  hacia="inactivo",  activa=0, bitacora="Desactivar voluntario",
                        verbo="desactivó", decide=False, texto="Desactivar", estilo="borde"),
 }
 
-# Evaluación de admisión (clave en la base, texto que se muestra)
 SI_NO = ["Sí", "No"]
 NIVELES = [("secundaria", "Secundaria"), ("tecnico", "Técnico"), ("universitario", "Universitario"),
            ("profesional", "Profesional"), ("otro", "Otro")]
@@ -50,7 +42,6 @@ def _nombre_completo(fila):
 
 
 class AdminVoluntariosControlador:
-    # Las listas de la ventana de evaluación salen de aquí
     SI_NO = SI_NO
     NIVELES = [texto for _, texto in NIVELES]
     SITUACIONES = [texto for _, texto in SITUACIONES]
@@ -63,9 +54,7 @@ class AdminVoluntariosControlador:
         usuario = sesion.obtener()
         return usuario is not None and usuario["id_rol"] == config.ROL_ADMINISTRADOR
 
-    # lista
     def datos_lista(self, estado=None, texto=""):
-        """Devuelve los conteos de cada estado y las filas que cumplen el filtro y la búsqueda"""
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede ver esta pantalla.")
         texto = " ".join(texto.split())
@@ -88,7 +77,6 @@ class AdminVoluntariosControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # detalle
     def datos_detalle(self, id_voluntario):
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede ver esta pantalla.")
@@ -121,7 +109,6 @@ class AdminVoluntariosControlador:
 
     @staticmethod
     def _secciones_historial(id_voluntario):
-        #Evaluación de admisión, faltas y reactivaciones listos para mostrar
         secciones = []
         ev = evaluacion_modelo.obtener(id_voluntario)
         if ev is not None:
@@ -149,25 +136,20 @@ class AdminVoluntariosControlador:
                 for r in reactivaciones]))
         return secciones
 
-    # documentos
     def abrir_documento(self, id_usuario, tipo):
         return documentos_admin.abrir(id_usuario, tipo)
 
     def verificar_documento(self, id_usuario, tipo):
         return documentos_admin.verificar(id_usuario, tipo)
 
-    # evaluación de admisión
     @staticmethod
     def _clave(opciones, texto):
-        #Pasa del texto mostrado a la clave de la base, o None
         for clave, t in opciones:
             if t == texto:
                 return clave
         return None
 
     def _calcular(self, id_voluntario, perfil, disponibilidad):
-        #Resultado automático, aprueba solo si CI y antecedentes están verificados y tiene disponibilidad
-        #Devuelve (resultado, razones, documentos_ok)
         faltan = documentos_admin.faltan_verificar(perfil["id_usuario"])
         razones = []
         if faltan:
@@ -177,7 +159,6 @@ class AdminVoluntariosControlador:
         return ("aprobar" if not razones else "rechazar"), razones, faltan
 
     def datos_evaluacion(self, id_voluntario):
-        #Lo que muestra la ventana de evaluación al abrirse
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
         try:
@@ -192,7 +173,6 @@ class AdminVoluntariosControlador:
         return Respuesta(True, datos={"nombre": _nombre_completo(perfil), "faltan_documentos": faltan})
 
     def sugerencia(self, id_voluntario, valores):
-        #Resultado automático según lo que se lleva escrito
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
         try:
@@ -208,7 +188,6 @@ class AdminVoluntariosControlador:
         return Respuesta(True, datos={"resultado": resultado, "texto": texto})
 
     def evaluar(self, id_voluntario, valores):
-        #Guarda la evaluación y aprueba o rechaza la solicitud
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
         errores = {}
@@ -264,10 +243,7 @@ class AdminVoluntariosControlador:
         estado = "aprobado" if decision == "aprobar" else "rechazado"
         return Respuesta(True, "Listo", f"{nombre} ahora está \"{estado}\".", tipo="info")
 
-    # reactivar
     def reactivar(self, id_voluntario, motivo):
-        #Reactiva a un voluntario dado de baja
-        #El motivo es obligatorio y sus faltas vigentes quedan anuladas
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
         motivo = " ".join(motivo.split())
@@ -295,9 +271,7 @@ class AdminVoluntariosControlador:
             mensaje += f"\nSus {anuladas} faltas quedaron anuladas (siguen en su historial)."
         return Respuesta(True, "Listo", mensaje, tipo="info")
 
-    # desactivar
     def cambiar_estado(self, id_voluntario, clave_accion, motivo=""):
-        #Acciones de un solo paso, por ahora solo desactivar
         if not self._es_admin():
             return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
         accion = ACCIONES.get(clave_accion)

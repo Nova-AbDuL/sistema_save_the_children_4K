@@ -1,13 +1,8 @@
-# Modelo del historial de faltas y reactivaciones, solo SQL
-# Las faltas no se borran, cambian de estado
-# Las funciones que reciben un cursor se usan dentro de la transacción de otro modelo
-
+# Modelo del historial de faltas y reactivaciones
 from modelo.conexion import conectar
 
 
 def sincronizar(cursor, id_asistencia, estado):
-    """Mantiene el historial de faltas al guardar una asistencia
-    Se llama solo cuando el estado de la asistencia es nuevo o cambió"""
     if estado == "ausente":
         cursor.execute("SELECT id_falta, estado FROM falta_voluntario WHERE id_asistencia = %s FOR UPDATE",
                        (id_asistencia,))
@@ -27,7 +22,6 @@ def sincronizar(cursor, id_asistencia, estado):
             WHERE id_asistencia = %s AND estado IN ('vigente', 'corregida')
         """, (id_asistencia,))
     else:
-        # presente, la falta se marcó por error y se corrigió
         cursor.execute("""
             UPDATE falta_voluntario SET estado = 'corregida'
             WHERE id_asistencia = %s AND estado IN ('vigente', 'justificada')
@@ -35,8 +29,6 @@ def sincronizar(cursor, id_asistencia, estado):
 
 
 def anular_faltas(cursor, id_voluntario, id_admin, motivo, estaba_inactivo):
-    """Registra una reactivación y anula las faltas vigentes del voluntario
-    No borra nada, devuelve cuántas faltas se anularon"""
     cursor.execute("SELECT COUNT(*) FROM falta_voluntario WHERE id_voluntario = %s AND estado = 'vigente' FOR UPDATE",
                    (id_voluntario,))
     cantidad = cursor.fetchone()[0]
@@ -63,7 +55,6 @@ def _consultar(sql, parametros):
 
 
 def listar_faltas(id_voluntario):
-    """Historial de faltas del voluntario, de la más reciente a la más antigua"""
     return _consultar("""
         SELECT f.id_falta, f.estado, f.tenia_disponibilidad, a.nombre AS actividad, a.fecha
         FROM falta_voluntario f
@@ -76,7 +67,6 @@ def listar_faltas(id_voluntario):
 
 
 def listar_reactivaciones(id_voluntario):
-    """Reactivaciones del voluntario"""
     return _consultar("""
         SELECT r.id_reactivacion, r.fecha, r.motivo, r.estaba_inactivo, r.faltas_anuladas, u.usuario AS admin
         FROM reactivacion_voluntario r JOIN usuario u ON u.id_usuario = r.id_admin

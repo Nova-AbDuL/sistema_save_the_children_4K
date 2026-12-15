@@ -1,14 +1,4 @@
-# CONTROLADOR del módulo "Donaciones" del administrador:
-# ver las donaciones, registrar una, confirmar o rechazar las pendientes y marcar los recojos.
-# Aquí están las reglas; no usa tkinter.
-# Reglas:
-#- Las donaciones no se editan ni se borran: solo se confirman o se rechazan (con motivo opcional).
-#- Las que registra el administrador entran ya "confirmadas".
-#- Un recojo a domicilio se marca "recogido" o "cancelado" solo si la donación está confirmada.
-#- El administrador puede corregir los datos de un donante, incluido su CI/NIT (no puede repetirse).
-#Sus donaciones anteriores siguen ligadas al mismo donante.
-# - Todo lo que hace el administrador queda en la bitácora.
-
+# CONTROLADOR del módulo "Donaciones" del administrador
 from datetime import date
 
 from mysql.connector import Error as ErrorMySQL
@@ -31,7 +21,7 @@ FILTROS = [
 ]
 
 NOMBRES_TIPO = {valor: texto for texto, valor in TIPOS.items()}
-RECOJO_ABIERTO = ("solicitado", "asignado")      # todavía falta recoger
+RECOJO_ABIERTO = ("solicitado", "asignado")
 NOMBRES_MODALIDAD = {valor: texto for texto, valor in MODALIDADES.items()}
 NOMBRES_RECOJO = {"solicitado": "Solicitado", "asignado": "Asignado", "recogido": "Recogido", "cancelado": "Cancelado"}
 
@@ -69,9 +59,7 @@ class AdminDonacionesControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
 
-    # ---------- Lista ----------
     def datos_lista(self, estado=None, tipo=None, texto=""):
-        """tipo: el texto de la lista ("Ropa"...) o None para todos."""
         if not self._es_admin():
             return self._sin_permiso()
         texto = " ".join(texto.split())
@@ -95,7 +83,6 @@ class AdminDonacionesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    #Detalle
     def datos_detalle(self, id_donacion):
         if not self._es_admin():
             return self._sin_permiso()
@@ -153,7 +140,6 @@ class AdminDonacionesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    #Confirmar / rechazar
     def _resolver(self, id_donacion, nuevo_estado, motivo):
         if not self._es_admin():
             return self._sin_permiso()
@@ -188,7 +174,6 @@ class AdminDonacionesControlador:
     def rechazar(self, id_donacion, motivo=""):
         return self._resolver(id_donacion, "rechazada", motivo)
 
-    #Recojo
     def _recojo(self, id_donacion, nuevo_estado):
         if not self._es_admin():
             return self._sin_permiso()
@@ -216,7 +201,6 @@ class AdminDonacionesControlador:
         return self._recojo(id_donacion, "cancelado")
 
     def coordinadores_disponibles(self):
-        """Coordinadores activos para elegir: [(id, nombre)]."""
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -229,7 +213,6 @@ class AdminDonacionesControlador:
         return Respuesta(True, datos=lista)
 
     def asignar_coordinador(self, id_donacion, id_coordinador):
-        """Asigna quién irá a recoger la donación al domicilio (solo recojos abiertos: solicitados o asignados)."""
         if not self._es_admin():
             return self._sin_permiso()
         admin = sesion.obtener()
@@ -253,13 +236,11 @@ class AdminDonacionesControlador:
         return Respuesta(True, "Listo", f"{c['nombre'].strip()} irá a recoger la donación de {d['donante']}.",
                          tipo="info")
 
-    #Editar un donante
     CAMPOS_EDITAR = {"persona": ["ci_nit", "nombres", "apellido_paterno", "apellido_materno",
                                  "correo", "telefono", "direccion"],
                      "empresa": ["ci_nit", "razon_social", "correo", "telefono", "direccion"]}
 
     def datos_donante(self, id_donante):
-        """Datos actuales del donante para llenar la ventana de edición."""
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -310,9 +291,7 @@ class AdminDonacionesControlador:
             return Respuesta(False, "CI/NIT repetido", mensaje, errores={"ci_nit": mensaje})
         return Respuesta(True, "Listo", f"Los datos de {nuevo_nombre} quedaron guardados.", tipo="info")
 
-    #Registrar una donación
     def abrir_formulario(self):
-        """Carga los métodos de pago. Devuelve los datos para dibujar el formulario."""
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -332,7 +311,6 @@ class AdminDonacionesControlador:
         return self.reglas.validar_campo(campo, valores, escribiendo)
 
     def buscar_donante(self, tipo_donante, ci_nit):
-        """Busca al donante por su CI/NIT. datos = None si no existe, o un texto para mostrar."""
         if not self._es_admin():
             return self._sin_permiso()
         ci_nit, error = self.reglas.validar("ci_nit", {"tipo_donante": tipo_donante, "ci_nit": ci_nit})
@@ -352,7 +330,7 @@ class AdminDonacionesControlador:
             return self._sin_permiso()
         admin = sesion.obtener()
 
-        # 1. ¿El donante ya existe? Si existe no se piden ni se cambian sus datos.
+        # ¿El donante ya existe? Si existe no se piden ni se cambian sus datos.
         limpios_id, errores = self.reglas.validar_todo(valores, ["tipo_donante", "ci_nit"])
         if errores:
             return self._con_errores(errores)
@@ -361,13 +339,11 @@ class AdminDonacionesControlador:
         except ErrorMySQL as error:
             return _error_bd(error)
 
-        # 2. Revisar todos los campos que se piden
         campos = self.reglas.campos_visibles(valores, donante_existe=existente is not None)
         limpios, errores = self.reglas.validar_todo(valores, campos)
         if errores:
             return self._con_errores(errores)
 
-        # 3. Guardar
         donante = None if existente else self.reglas.datos_donante(limpios)
         donacion = self.reglas.datos_donacion(limpios, date.today().isoformat())
         nombre = existente["nombre"] if existente else self.reglas.nombre_donante(limpios)
@@ -376,7 +352,7 @@ class AdminDonacionesControlador:
             detalle += ". Donante nuevo"
         try:
             if donante is None:
-                donante = {"ci_nit": limpios["ci_nit"]}      # el modelo lo busca y lo reutiliza
+                donante = {"ci_nit": limpios["ci_nit"]}
             resultado, id_donacion = modelo.registrar(donante, donacion, admin["id_usuario"], detalle)
         except IntegrityError:
             return Respuesta(False, "Intenta de nuevo", "Otra persona registró a este donante hace un momento. "

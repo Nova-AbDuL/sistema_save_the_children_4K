@@ -1,7 +1,4 @@
-# Ventana de evaluación de admisión, la usa el administrador con un voluntario pendiente
-# Muestra el resultado automático y si la decisión final lo cambia pide el motivo
-# Solo dibuja, las reglas están en AdminVoluntariosControlador
-
+# Ventana de evaluación de admisión
 import tkinter as tk
 
 import config
@@ -43,7 +40,6 @@ class VentanaEvaluacion(VentanaBase):
         self.campos["motivo"] = CampoLinea(self, "Motivo (obligatorio si cambias el resultado automático)", margen=28)
         self._sugerir()
 
-        # Si faltan documentos por verificar se avisa desde el principio
         respuesta = controlador.datos_evaluacion(id_voluntario)
         if respuesta.ok and respuesta.datos["faltan_documentos"]:
             tk.Label(self, text="Faltan verificar: " + ", ".join(respuesta.datos["faltan_documentos"]) +

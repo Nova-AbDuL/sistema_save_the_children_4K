@@ -1,5 +1,4 @@
 # Copia la foto elegida a la carpeta imagenes/actividades
-
 import os
 import re
 import shutil
@@ -8,11 +7,10 @@ from PIL import Image
 
 CARPETA_FOTOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "imagenes", "actividades")
 EXTENSIONES = (".jpg", ".jpeg", ".png")
-TAMANO_MAX = 5 * 1024 * 1024  # 5 MB
+TAMANO_MAX = 5 * 1024 * 1024
 
 
 def revisar_foto(ruta):
-    """Devuelve vacío si la imagen sirve o el mensaje de error"""
     if not ruta:
         return ""
     if not os.path.isfile(ruta):
@@ -30,8 +28,6 @@ def revisar_foto(ruta):
 
 
 def guardar_foto(ruta, nombre_actividad, carpeta=CARPETA_FOTOS):
-    """Copia la foto con un nombre limpio y devuelve ese nombre
-    Si ya existe uno igual le agrega un número"""
     base = re.sub(r"[^a-z0-9]+", "_", nombre_actividad.lower()).strip("_") or "actividad"
     extension = os.path.splitext(ruta)[1].lower().replace(".jpeg", ".jpg")
     os.makedirs(carpeta, exist_ok=True)

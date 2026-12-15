@@ -1,6 +1,4 @@
-# Vista con la lista completa de actividades abiertas, con foto
-# Se llega con Ver todas
-
+# Vista con la lista completa de actividades abiertas
 import tkinter as tk
 
 import config
@@ -43,11 +41,9 @@ class ActividadesTodasVista(Pagina):
         fila = tarjeta.interior
         fila.columnconfigure(1, weight=1)
 
-        # Columna 0, foto
         tk.Label(fila, image=imagenes.foto_actividad(a["imagen"], 200, 126, a["color"]),
                  bg=config.BLANCO).grid(row=0, column=0, rowspan=2, sticky="n")
 
-        # Columna 1, datos de la actividad
         info = tk.Frame(fila, bg=config.BLANCO)
         info.grid(row=0, column=1, sticky="nsew", padx=16)
         etiquetas = tk.Frame(info, bg=config.BLANCO)
@@ -62,7 +58,6 @@ class ActividadesTodasVista(Pagina):
         linea_con_icono(info, "inicio", a["lugar"]).pack(anchor="w", pady=1)
         linea_con_icono(info, "voluntarios", a["cupos_texto"]).pack(anchor="w", pady=1)
 
-        # Columna 2, botón o estado
         accion = tk.Frame(fila, bg=config.BLANCO)
         accion.grid(row=0, column=2, sticky="ne")
         if a["accion"] == "postular":

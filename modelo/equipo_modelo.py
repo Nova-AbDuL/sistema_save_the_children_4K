@@ -1,6 +1,4 @@
-# Modelo del equipo de voluntarios de las actividades de un coordinador, solo SQL
-# Para añadir un voluntario se usa admin_postulacion_modelo.designar
-
+# Modelo del equipo de voluntarios de un coordinador
 from modelo.conexion import conectar
 
 _NOMBRE = "CONCAT(u.nombres, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno, ''))"
@@ -17,7 +15,6 @@ def _consultar(sql, parametros, uno=False):
 
 
 def actividades_programadas(id_coordinador):
-    """Actividades programadas del coordinador con su cupo y aceptados"""
     return _consultar("""
         SELECT a.id_actividad, a.nombre, a.fecha, a.hora_inicio, a.hora_fin, a.cupo,
                (SELECT COUNT(*) FROM postulacion p
@@ -39,7 +36,6 @@ def obtener_actividad(id_actividad):
 
 
 def listar_aceptados(id_actividad):
-    """Voluntarios aceptados en la actividad y cómo entraron"""
     return _consultar(f"""
         SELECT v.id_voluntario, {_NOMBRE} AS nombre, u.cedula, p.origen
         FROM postulacion p

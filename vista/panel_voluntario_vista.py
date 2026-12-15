@@ -1,7 +1,4 @@
 # Vista del panel del voluntario
-# Barra de arriba con logo, pestañas y usuario, y debajo la página que se esté viendo
-# Cambiar de pestaña es destruir la página actual y crear la nueva
-
 import tkinter as tk
 
 import config
@@ -34,7 +31,7 @@ class PanelVoluntarioVista(tk.Frame):
         super().__init__(ventana, bg=config.FONDO)
         self.controlador = controlador
         self.cuenta = cuenta
-        self.donar = al_donar  # las páginas llaman a panel.donar()
+        self.donar = al_donar
         self.pagina = None
 
         opciones = [

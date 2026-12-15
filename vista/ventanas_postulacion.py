@@ -1,7 +1,4 @@
 # Ventana del módulo Postulaciones
-# VentanaDesignar es donde el administrador elige una actividad y un voluntario y lo pone directo
-# Solo dibuja, las reglas están en el controlador
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -17,8 +14,8 @@ class VentanaDesignar(VentanaBase):
         super().__init__(padre, "Designar voluntario", 540, 400)
         self.controlador = controlador
         self.al_terminar = al_terminar
-        self.actividades = {}  # texto de la lista a id_actividad
-        self.voluntarios = {}  # texto de la lista a id_voluntario
+        self.actividades = {}
+        self.voluntarios = {}
 
         tk.Label(self, text="Designar voluntario", font=tema.f(14, "bold"), fg=config.NEGRO,
                  bg=config.BLANCO).pack(anchor="w", padx=28, pady=(22, 2))

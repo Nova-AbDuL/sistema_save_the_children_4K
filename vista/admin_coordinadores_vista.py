@@ -1,8 +1,4 @@
 # Vista del módulo Coordinadores del administrador
-# Filtros (activos e inactivos), búsqueda, tabla y detalle con Desactivar y Reactivar
-# Nuevo coordinador abre una ventana
-# Solo dibuja
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -36,7 +32,6 @@ class AdminCoordinadoresVista(tk.Frame):
         self._armar_cuerpo()
         self.cargar()
 
-    # armado
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28)
@@ -79,7 +74,6 @@ class AdminCoordinadoresVista(tk.Frame):
         self.detalle.pack_propagate(False)
         self._detalle_vacio()
 
-    # datos
     def cargar(self):
         respuesta = self.controlador.datos_lista(self.filtro, self.texto_busqueda.get())
         if not respuesta.ok:
@@ -125,7 +119,6 @@ class AdminCoordinadoresVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # panel de detalle
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -162,7 +155,6 @@ class AdminCoordinadoresVista(tk.Frame):
             tk.Label(fila, text=valor, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                      wraplength=130, justify="left").pack(side="left", anchor="n")
 
-    # documentos
     def _abrir_documento(self, id_usuario, tipo):
         respuesta = self.controlador.abrir_documento(id_usuario, tipo)
         if not respuesta.ok:
@@ -179,7 +171,6 @@ class AdminCoordinadoresVista(tk.Frame):
             mostrar_respuesta(respuesta, self)
         self._mostrar_detalle()
 
-    # acciones
     def _nuevo(self):
         VentanaCoordinador(self, self.controlador, self._despues_de_crear)
 

@@ -1,13 +1,8 @@
 # Modelo de coordinadores
-# Sus cuentas, las actividades que se les asignan y lo que ven en su Inicio
-# Solo SQL con %s, lo que hace el administrador anota la bitácora en la misma transacción
-
 from modelo import documento_modelo
 from modelo import detalle_modelo
 from modelo.conexion import conectar
 
-# Un coordinador es un usuario con rol Coordinador
-# Aquí id_coordinador es el id_usuario de ese coordinador
 _NOMBRE = "CONCAT(u.nombres, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno, ''))"
 _ES_COORDINADOR = "u.id_rol = (SELECT id_rol FROM rol WHERE panel = 'coordinador')"
 
@@ -26,12 +21,7 @@ def _bitacora(cursor, id_usuario, accion, tabla, id_registro, detalle, cambios=N
     detalle_modelo.anotar(cursor, id_usuario, accion, tabla, id_registro, detalle[:255], cambios)
 
 
-# cuentas
-
 def listar(activo=None, texto=""):
-    """activo puede ser 1, 0 o None para todos
-    texto busca en nombre, usuario, cédula y correo
-    Cada fila trae sus actividades vigentes y recojos pendientes"""
     return _consultar(f"""
         SELECT u.id_usuario AS id_coordinador, {_NOMBRE} AS nombre, u.cedula, u.extension_cedula,
                u.telefono, u.usuario, u.correo, u.activo,
@@ -50,7 +40,6 @@ def listar(activo=None, texto=""):
 
 
 def contar_por_activo():
-    """Cuenta los coordinadores activos e inactivos"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -69,7 +58,6 @@ def obtener(id_coordinador):
 
 
 def listar_activos():
-    """Coordinadores con la cuenta activa para elegirlos al asignar"""
     return _consultar(f"""
         SELECT u.id_usuario AS id_coordinador, {_NOMBRE} AS nombre
         FROM usuario u
@@ -79,10 +67,6 @@ def listar_activos():
 
 
 def crear(datos, documentos, id_admin, detalle):
-    """Crea la cuenta del coordinador y guarda sus documentos ya verificados
-    Todo en una sola transacción
-    documentos es una lista de (tipo, nombre_del_archivo)
-    Devuelve el id del coordinador"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -107,8 +91,6 @@ def crear(datos, documentos, id_admin, detalle):
 
 
 def cambiar_activo(id_coordinador, activo_esperado, activo_nuevo, id_admin, accion, detalle):
-    """Activa o desactiva la cuenta
-    Devuelve False si ya no estaba en el estado esperado"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -130,10 +112,7 @@ def cambiar_activo(id_coordinador, activo_esperado, activo_nuevo, id_admin, acci
         conexion.close()
 
 
-# asignación a actividades
-
 def listar_de_actividad(id_actividad):
-    """Coordinadores asignados a una actividad"""
     return _consultar(f"""
         SELECT u.id_usuario AS id_coordinador, {_NOMBRE} AS nombre, u.activo
         FROM actividad_coordinador ac
@@ -144,8 +123,6 @@ def listar_de_actividad(id_actividad):
 
 
 def asignar_a_actividad(id_actividad, id_coordinador, id_admin, detalle):
-    """Asigna un coordinador a una actividad programada o en curso
-    Devuelve ok, actividad, coordinador o ya"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -187,7 +164,6 @@ def asignar_a_actividad(id_actividad, id_coordinador, id_admin, detalle):
 
 
 def quitar_de_actividad(id_actividad, id_coordinador, id_admin, detalle):
-    """Quita al coordinador de la actividad (activo = 0), no se borra"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -207,8 +183,6 @@ def quitar_de_actividad(id_actividad, id_coordinador, id_admin, detalle):
     finally:
         conexion.close()
 
-
-# Inicio del coordinador
 
 def resumen(id_coordinador):
     return _consultar("""

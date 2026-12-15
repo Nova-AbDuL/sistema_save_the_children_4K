@@ -1,8 +1,4 @@
-# Ventanas del módulo de coordinadores, las usa el administrador
-# VentanaCoordinador crea la cuenta de un coordinador
-# VentanaElegir elige uno de una lista para asignarlo a una actividad o recojo
-# Solo dibujan, las reglas están en los controladores
-
+# Ventanas del módulo de coordinadores
 import tkinter as tk
 
 import config
@@ -13,7 +9,6 @@ from vista.ventanas_voluntario import VentanaBase
 
 
 class VentanaCoordinador(VentanaBase):
-    # (campo, título, oculto)
     CAMPOS = [
         ("cedula", "Cédula de identidad", False),
         ("nombres", "Nombres", False),
@@ -50,7 +45,6 @@ class VentanaCoordinador(VentanaBase):
             if campo == "cedula":
                 self.campos["extension"] = CampoLista(self.area.contenido, "Extensión de la cédula",
                                                       self.controlador.EXTENSIONES, margen=18)
-        # Un selector de archivo por cada documento, los obligatorios llevan * en el título
         self.archivos = {}
         for tipo, texto, obligatorio in self.controlador.DOCUMENTOS:
             titulo = texto + ("" if obligatorio else " (opcional)")
@@ -68,7 +62,6 @@ class VentanaCoordinador(VentanaBase):
             self.archivos[tipo].sin_error()
 
     def _revisar(self, campo):
-        """Al salir de un campo con algo escrito se muestra su error si lo hay"""
         if self.campos[campo].get().strip() == "":
             return
         error = self.controlador.validar_campo(campo, self._valores())
@@ -101,8 +94,6 @@ class VentanaCoordinador(VentanaBase):
 
 
 class VentanaElegir(VentanaBase):
-    """Lista desplegable con opciones (id, texto), enviar(id) devuelve una Respuesta"""
-
     def __init__(self, padre, titulo, encabezado, opciones, enviar, al_terminar, boton="Asignar", etiqueta="Coordinador"):
         super().__init__(padre, titulo, 460, 260)
         self.opciones = {texto: clave for clave, texto in opciones}

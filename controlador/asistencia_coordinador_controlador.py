@@ -1,5 +1,4 @@
 # Controlador de la asistencia para el coordinador
-
 import config
 from controlador import asistencia_controlador as base
 from modelo import asistencia_modelo as modelo
@@ -24,7 +23,6 @@ class AsistenciaCoordinadorControlador(base.AsistenciaControlador):
     def _revisar_permiso_fila(self, fila, fila_bd):
         ya_justificada = fila_bd["estado"] == "justificada"
         if fila["estado"] == base.TEXTO_DE["justificada"]:
-            # Si ya estaba justificada el coordinador no la toca
             return "omitir" if ya_justificada else "Solo un administrador puede marcar una falta como justificada."
         if ya_justificada:
             return "Esta falta la justificó un administrador. No se puede cambiar."
@@ -34,7 +32,6 @@ class AsistenciaCoordinadorControlador(base.AsistenciaControlador):
         return ("Atención: llegaron al límite de " + str(config.FALTAS_LIMITE) + " faltas sin justificar:\n- "
                 + "\n- ".join(llegaron) + "\nUn administrador decidirá qué hacer.")
 
-    # Lo siguiente es solo del administrador
     def datos_avisos(self):
         from utilidades.respuesta import Respuesta
         return Respuesta(True, datos={"limite": config.FALTAS_LIMITE, "filas": []})

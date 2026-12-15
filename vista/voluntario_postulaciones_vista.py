@@ -1,5 +1,4 @@
 # Vista con la lista de todas las postulaciones del voluntario
-
 import tkinter as tk
 from tkinter import messagebox
 
@@ -61,7 +60,6 @@ class PostulacionesVista(Pagina):
         if p["puede_retirar"]:
             boton_pequeno(derecha, "Retirar", lambda x=p: self._retirar(x), "borde").pack(anchor="e", pady=(8, 0))
 
-        # Mensaje según el estado
         if p["estado"] == "rechazada":
             comentario = p["observacion"] or "El administrador no dejó ningún comentario."
             caja = tk.Frame(fila, bg=config.ROJO_CLARO)

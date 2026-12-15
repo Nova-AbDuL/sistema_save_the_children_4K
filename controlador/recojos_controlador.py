@@ -1,6 +1,4 @@
 # Controlador de los recojos del coordinador
-# Son las donaciones en especie confirmadas que debe recoger en el domicilio del donante
-
 from mysql.connector import Error as ErrorMySQL
 
 import config
@@ -33,7 +31,6 @@ class RecojosControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un coordinador puede ver sus recojos.")
 
-    # lista
     def datos_lista(self, estado="asignado"):
         id_coordinador = self._id_coordinador()
         if id_coordinador is None:
@@ -55,7 +52,6 @@ class RecojosControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # detalle
     def datos_detalle(self, id_donacion):
         id_coordinador = self._id_coordinador()
         if id_coordinador is None:
@@ -83,7 +79,6 @@ class RecojosControlador:
                  "estado": d["estado_recojo"], "filas": filas, "acciones": acciones}
         return Respuesta(True, datos=datos)
 
-    # marcar
     def _marcar(self, id_donacion, nuevo_estado, motivo=""):
         id_coordinador = self._id_coordinador()
         if id_coordinador is None:

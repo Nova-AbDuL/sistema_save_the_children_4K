@@ -1,5 +1,4 @@
-# Controlador del Inicio del coordinador, sus actividades y los recojos pendientes
-
+# Controlador del Inicio del coordinador
 from datetime import date
 
 from mysql.connector import Error as ErrorMySQL
@@ -24,7 +23,6 @@ class InicioCoordinadorControlador:
         except ErrorMySQL as error:
             return Respuesta(False, "Error", "No se pudo conectar a la base de datos.\n\nDetalle: " + str(error),
                              tipo="error")
-        # (icono, título, número, pestaña a la que lleva)
         resumen = [
             ("estrella", "Actividades en curso", n["en_curso"], "asistencia"),
             ("calendario", "Actividades programadas", n["programadas"], None),

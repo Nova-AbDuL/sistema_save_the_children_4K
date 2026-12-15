@@ -1,8 +1,4 @@
 # Modelo de actividades para el administrador
-# Listar, crear, editar, iniciar, finalizar, cancelar y crear lugares
-# Solo tiene SQL, las reglas están en el controlador
-# Cada cambio se anota en la bitácora en la misma transacción
-
 from modelo import detalle_modelo
 from modelo.conexion import conectar
 
@@ -27,10 +23,7 @@ def _bitacora(cursor, id_usuario, accion, id_actividad, detalle, cambios=None):
     detalle_modelo.anotar(cursor, id_usuario, accion, "actividad", id_actividad, detalle, cambios)
 
 
-# consultas
-
 def listar(estado=None, texto=""):
-    #Actividades con su categoría, lugar y aceptados, estado=None trae todas
     sql = f"""
         SELECT a.id_actividad, a.nombre, a.fecha, a.hora_inicio, a.hora_fin, a.cupo, a.estado,
                c.nombre AS categoria, c.color, l.nombre AS lugar, {_CONTEOS}
@@ -45,7 +38,6 @@ def listar(estado=None, texto=""):
 
 
 def contar_por_estado():
-    #Cuenta las actividades por estado
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -75,7 +67,6 @@ def listar_lugares():
 
 
 def existe_actividad(nombre, fecha, excepto_id=0):
-    #Revisa si ya hay otra actividad con ese nombre en esa fecha, las canceladas no cuentan
     sql = """
         SELECT 1 AS existe FROM actividad
         WHERE nombre = %s AND fecha = %s AND id_actividad <> %s AND estado <> 'cancelada' LIMIT 1
@@ -83,10 +74,7 @@ def existe_actividad(nombre, fecha, excepto_id=0):
     return _consultar(sql, (nombre, fecha, excepto_id), uno=True) is not None
 
 
-# cambios
-
 def crear(d, id_usuario, detalle):
-    #Inserta la actividad y devuelve su id
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -108,7 +96,6 @@ def crear(d, id_usuario, detalle):
 
 
 def actualizar(id_actividad, d, id_usuario, detalle):
-    #Guarda los cambios, devuelve False si ya no está programada
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -151,7 +138,6 @@ def actualizar(id_actividad, d, id_usuario, detalle):
 
 
 def contar_sin_salida(id_actividad):
-    #Cuenta los presentes que todavía no tienen hora de salida
     sql = """
         SELECT COUNT(*) AS cantidad
         FROM asistencia s
@@ -162,8 +148,6 @@ def contar_sin_salida(id_actividad):
 
 
 def cambiar_estado(id_actividad, estado_esperado, estado_nuevo, id_usuario, accion, detalle):
-    #Cambia la actividad de un estado a otro
-    #Devuelve False si ya no estaba en el estado esperado
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -183,9 +167,7 @@ def cambiar_estado(id_actividad, estado_esperado, estado_nuevo, id_usuario, acci
 
 
 def cancelar(id_actividad, id_usuario, detalle):
-    #Cancela una actividad programada y sus postulaciones pasan a cancelada
-    #No se borra nada, las dos cosas van juntas
-    #Devuelve False si ya no estaba programada
+    # No se borra nada, las dos cosas van juntas
     conexion = conectar()
     try:
         cursor = conexion.cursor()

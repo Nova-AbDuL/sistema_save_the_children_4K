@@ -1,6 +1,4 @@
 # Controlador del módulo Postulaciones del administrador
-# Ver las postulaciones, aceptarlas o rechazarlas y designar voluntarios directamente
-
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError
 
@@ -39,9 +37,7 @@ class AdminPostulacionesControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
 
-    # lista
     def actividades_filtro(self):
-        #Lista de actividades para el filtro de arriba
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -74,7 +70,6 @@ class AdminPostulacionesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # detalle
     def datos_detalle(self, id_postulacion):
         if not self._es_admin():
             return self._sin_permiso()
@@ -110,7 +105,6 @@ class AdminPostulacionesControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # aceptar y rechazar
     def _resolver(self, id_postulacion, nuevo_estado, observacion):
         if not self._es_admin():
             return self._sin_permiso()
@@ -152,9 +146,7 @@ class AdminPostulacionesControlador:
     def rechazar(self, id_postulacion, observacion=""):
         return self._resolver(id_postulacion, "rechazada", observacion)
 
-    # designar
     def actividades_para_designar(self):
-        #Actividades programadas que todavía tienen cupos
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -167,7 +159,6 @@ class AdminPostulacionesControlador:
         return Respuesta(True, datos=datos)
 
     def voluntarios_para_designar(self, id_actividad):
-        #Voluntarios aprobados sin postulación en esa actividad
         if not self._es_admin():
             return self._sin_permiso()
         try:

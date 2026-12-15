@@ -1,6 +1,4 @@
-# Vista de Inicio del coordinador, saludo, tres números y sus actividades
-# Solo dibuja
-
+# Vista de Inicio del coordinador
 import tkinter as tk
 
 import config

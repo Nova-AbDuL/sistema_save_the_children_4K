@@ -1,7 +1,4 @@
 # Vista del módulo Actividades del administrador
-# Filtros por estado, búsqueda, tabla y panel de detalle con los botones de acción
-# Solo dibuja, lo que se decide lo hace el controlador
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -35,7 +32,6 @@ class AdminActividadesVista(tk.Frame):
         self._armar_cuerpo()
         self.cargar()
 
-    # armado
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28)
@@ -80,9 +76,7 @@ class AdminActividadesVista(tk.Frame):
         self.detalle.pack_propagate(False)
         self._detalle_vacio()
 
-    # datos
     def cargar(self):
-        """Pide la lista al controlador y la pinta, mantiene la fila seleccionada si sigue ahí"""
         respuesta = self.controlador.datos_lista(self.filtro, self.texto_busqueda.get())
         if not respuesta.ok:
             mostrar_respuesta(respuesta, self)
@@ -96,7 +90,7 @@ class AdminActividadesVista(tk.Frame):
                 tema.ESTADOS[f["estado"]][2]))
         if self.id_seleccionado is not None and self.tabla.exists(str(self.id_seleccionado)):
             self.tabla.selection_set(str(self.id_seleccionado))
-            self._mostrar_detalle()  # por si cambió algo
+            self._mostrar_detalle()
         else:
             self.id_seleccionado = None
             self._detalle_vacio()
@@ -128,7 +122,6 @@ class AdminActividadesVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # panel de detalle
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -144,7 +137,6 @@ class AdminActividadesVista(tk.Frame):
         tarjeta.pack(fill="both", expand=True)
         interior = tarjeta.interior
 
-        # Parte fija: nombre, estado y botones
         tk.Label(interior, text=d["nombre"], font=tema.f(13, "bold"), fg=config.NEGRO, bg=config.BLANCO,
                  wraplength=290, justify="left").pack(anchor="w")
         pildora(interior, d["estado"]).pack(anchor="w", pady=(4, 8))
@@ -155,7 +147,6 @@ class AdminActividadesVista(tk.Frame):
                 boton_pequeno(botones, texto, lambda c=clave: self._accion(c, d), estilo).pack(side="left", padx=(0, 8))
         tk.Frame(interior, height=1, bg=config.GRIS_CLARO).pack(fill="x")
 
-        # Lo demás va en una zona con scroll
         zona = ZonaDesplazable(interior)
         zona.pack(fill="both", expand=True)
         z = zona.interior
@@ -180,7 +171,6 @@ class AdminActividadesVista(tk.Frame):
         self._pintar_coordinadores(z, d)
 
     def _pintar_coordinadores(self, z, d):
-        """Lista de coordinadores de la actividad con Quitar y el botón para agregar"""
         tk.Label(z, text="Coordinadores", font=tema.f(9, "bold"), fg=config.ROJO,
                  bg=config.BLANCO).pack(anchor="w", pady=(12, 2))
         if not d["coordinadores"]:
@@ -212,15 +202,12 @@ class AdminActividadesVista(tk.Frame):
         self._al_seleccionar_otra_vez()
 
     def _al_seleccionar_otra_vez(self):
-        """Vuelve a dibujar el detalle de la actividad elegida"""
         self._mostrar_detalle()
 
-    # acciones
     def _nueva(self):
         VentanaActividad(self, self.controlador, self._despues_de_guardar)
 
     def _despues_de_guardar(self, id_actividad):
-        # Si la actividad guardada no se ve con el filtro actual se pasa a Todas
         self.filtro = None
         self.id_seleccionado = id_actividad
         self.cargar()

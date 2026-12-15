@@ -1,9 +1,4 @@
-# FORMULARIO de donación (solo dibuja). Lo usan dos pantallas:
-#   - VentanaDonacion (el administrador registra una donación)
-#   - DonarVista      (la pantalla pública "Quiero donar")
-# Muestra solo los campos que el controlador dice que hay que pedir (por ejemplo, el método de
-# pago solo si se dona dinero). No valida nada por su cuenta: le pregunta al controlador.
-
+# FORMULARIO de donación
 import tkinter as tk
 
 import config
@@ -20,7 +15,6 @@ def _opciones(controlador, metodos):
     }
 
 
-# (clave, título, ¿es lista?)
 CAMPOS_DONANTE = [
     ("tipo_donante", "TIPO DE DONANTE", True), ("ci_nit", "CÉDULA DE IDENTIDAD O NIT", False),
     ("razon_social", "NOMBRE DE LA EMPRESA", False), ("nombres", "NOMBRES", False),
@@ -47,18 +41,14 @@ class FormularioDonacion(tk.Frame):
     def __init__(self, padre, controlador, metodos, buscador=None, fecha_hoy="",
                  texto_boton="Buscar donante", texto_existe="Donante encontrado:",
                  texto_nuevo="No existe. Completa sus datos para crearlo."):
-        """controlador: AdminDonacionesControlador o DonarControlador.
-        metodos: nombres de los métodos de pago.
-        buscador: función(tipo_donante, ci_nit) -> Respuesta. Si se pasa, el formulario pide primero
-                  buscar al donante por su CI/NIT (así lo usa el administrador)."""
         super().__init__(padre, bg=config.BLANCO)
         self.controlador = controlador
         self.buscador = buscador
-        self.texto_boton = texto_boton       # el administrador ve "Buscar donante"; el público "Continuar"
+        self.texto_boton = texto_boton
         self.texto_existe = texto_existe
         self.texto_nuevo = texto_nuevo
-        self.estado_busqueda = None      # None (sin buscar), "existe" o "nuevo"
-        self.campos = {}                 # clave -> CampoLinea o CampoLista
+        self.estado_busqueda = None
+        self.campos = {}
         self.listas = _opciones(controlador, metodos)
 
         self.titulo_donante = self._titulo("DATOS DEL DONANTE")
@@ -80,7 +70,6 @@ class FormularioDonacion(tk.Frame):
             self.campos["fecha"].poner(fecha_hoy)
         self.actualizar()
 
-    # ---------------------------------------------------------- dibujo
 
     def _titulo(self, texto):
         marco = tk.Frame(self, bg=config.BLANCO)
@@ -92,7 +81,6 @@ class FormularioDonacion(tk.Frame):
 
     def _crear(self, padre, clave, titulo, es_lista):
         if clave in FECHAS:
-            # Calendario: no se escribe y no deja elegir días fuera del rango que dice el controlador
             minimo, maximo = self.controlador.rango_fecha(clave)
             campo = CampoFecha(padre, titulo, minimo, maximo, margen=None)
             campo.enlazar("<<ComboboxSelected>>", lambda e, c=clave: self._revisar(c))
@@ -106,7 +94,6 @@ class FormularioDonacion(tk.Frame):
         self.campos[clave] = campo
 
     def _armar_busqueda(self):
-        """Botón Buscar y el cuadro que muestra al donante encontrado (solo para el administrador)."""
         self.fila_busqueda = tk.Frame(self.zona_donante, bg=config.BLANCO)
         self.boton_buscar = boton_pequeno(self.fila_busqueda, self.texto_boton, self._buscar)
         self.boton_buscar.pack(side="left", pady=(8, 0))
@@ -115,7 +102,6 @@ class FormularioDonacion(tk.Frame):
         self.aviso_busqueda.pack(side="left", padx=(14, 0), pady=(8, 0))
         self.campos["ci_nit"].enlazar("<Return>", lambda e: self._buscar())
 
-    # ---------------------------------------------------------- mostrar u ocultar campos
 
     def valores(self):
         return {clave: campo.get() for clave, campo in self.campos.items()}
@@ -126,12 +112,11 @@ class FormularioDonacion(tk.Frame):
     def _visibles(self):
         v = self.valores()
         if self.buscador is not None and self.estado_busqueda is None:
-            return ["tipo_donante", "ci_nit"]          # primero hay que buscar
+            return ["tipo_donante", "ci_nit"]
         return self.controlador.campos_visibles(v, self.donante_existe()) if self.buscador is not None \
             else self.controlador.campos_visibles(v)
 
     def actualizar(self):
-        """Muestra solo los campos que corresponden, en su orden."""
         visibles = self._visibles()
         for clave, campo in self.campos.items():
             campo.pack_forget()
@@ -143,13 +128,11 @@ class FormularioDonacion(tk.Frame):
                     self.campos[clave].pack(fill="x", in_=zona)
                     if clave == "ci_nit" and self.buscador is not None:
                         self.fila_busqueda.pack(fill="x", in_=zona)
-        # La zona de la donación aparece solo cuando ya se pueden pedir sus campos
         if "tipo" in visibles:
             self.titulo_donacion.pack(fill="x", pady=(18, 0), before=self.zona_donacion)
         else:
             self.titulo_donacion.pack_forget()
 
-    # ---------------------------------------------------------- revisar mientras escriben
 
     def _al_elegir(self, clave):
         if clave == "tipo_donante":
@@ -177,7 +160,6 @@ class FormularioDonacion(tk.Frame):
         else:
             campo.sin_error()
 
-    # ---------------------------------------------------------- búsqueda del donante (administrador)
 
     def _reiniciar_busqueda(self):
         if self.buscador is not None and self.estado_busqueda is not None:
@@ -202,7 +184,6 @@ class FormularioDonacion(tk.Frame):
             self.aviso_busqueda.config(text=self.texto_existe + "\n" + respuesta.datos, fg="#1F7A44")
         self.actualizar()
 
-    # ---------------------------------------------------------- errores del guardado
 
     def mostrar_errores(self, errores):
         for campo in self.campos.values():
@@ -212,7 +193,6 @@ class FormularioDonacion(tk.Frame):
                 self.campos[clave].error(mensaje)
 
     def primer_error(self, errores):
-        """El primer campo con error, en el orden en que se ven en pantalla."""
         for clave, _, _ in CAMPOS_DONANTE + CAMPOS_DONACION:
             if clave in errores:
                 return self.campos[clave]

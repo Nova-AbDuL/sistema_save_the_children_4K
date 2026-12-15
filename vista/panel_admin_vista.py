@@ -1,7 +1,4 @@
 # Vista del panel del administrador
-# Barra roja arriba con las pestañas y debajo el módulo que se esté viendo
-# Los módulos que no existen muestran Próximamente
-
 import tkinter as tk
 
 import config
@@ -18,7 +15,6 @@ from vista.reportes_vista import ReportesVista
 from vista.asistencia_vista import AsistenciaVista
 from vista.ventanas_cuenta import VentanaAcerca, VentanaCambiarContrasena, VentanaPerfilCuenta
 
-# (clave, texto de la pestaña)
 MENU = [
     ("inicio", "Inicio"),
     ("voluntarios", "Voluntarios"),
@@ -33,8 +29,6 @@ MENU = [
 
 
 class ProximamenteVista(Pagina):
-    """Pantalla provisional de los módulos que todavía no se hacen"""
-
     def __init__(self, padre, titulo):
         super().__init__(padre)
         tk.Label(self.cuerpo, text=titulo, font=tema.f(20, "bold"), fg=config.NEGRO,

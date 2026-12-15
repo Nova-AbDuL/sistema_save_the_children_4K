@@ -1,16 +1,7 @@
--- Sistema de voluntariado y donaciones
--- Base de datos MySQL (18 tablas y 4 vistas)
--- Ejecutar este script primero y después datos_prueba.sql
-
 DROP DATABASE IF EXISTS voluntariado_db;
 CREATE DATABASE voluntariado_db
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE voluntariado_db;
-
--- Los estados son columnas ENUM
--- Las fechas TIMESTAMP las llena MySQL sola
-
--- Roles, usuarios y voluntarios
 
 CREATE TABLE rol (
   id_rol INT AUTO_INCREMENT PRIMARY KEY,
@@ -21,9 +12,6 @@ CREATE TABLE rol (
   fecha_actualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- usuario: guarda a todas las personas (administrador, coordinador y voluntario)
--- El panel que se muestra depende de id_rol
--- id_admin_crea: el administrador que creó la cuenta, NULL si se registró sola
 CREATE TABLE usuario (
   id_usuario INT AUTO_INCREMENT PRIMARY KEY,
   id_rol INT NOT NULL,
@@ -45,7 +33,7 @@ CREATE TABLE usuario (
   FOREIGN KEY (id_admin_crea) REFERENCES usuario(id_usuario)
 );
 
--- voluntario: solo lo propio del voluntario, los datos personales están en usuario
+
 CREATE TABLE voluntario (
   id_voluntario INT AUTO_INCREMENT PRIMARY KEY,
   id_usuario INT NOT NULL UNIQUE,
@@ -63,11 +51,7 @@ CREATE TABLE voluntario (
   FOREIGN KEY (id_admin_aprueba) REFERENCES usuario(id_usuario)
 );
 
--- Documentos de coordinadores y voluntarios, los administradores no suben documentos
--- Una fila por persona, cada documento son dos columnas: el nombre del archivo
--- (NULL si no lo presentó) y si un administrador ya lo verificó
--- CI y antecedentes son obligatorios, los demás son opcionales
--- El archivo no se guarda en la base, queda en una carpeta privada
+
 CREATE TABLE documento_usuario (
   id_usuario INT PRIMARY KEY,
   ci_archivo VARCHAR(100) NULL,
@@ -86,8 +70,6 @@ CREATE TABLE documento_usuario (
   FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario),
   FOREIGN KEY (id_admin_verifica) REFERENCES usuario(id_usuario)
 );
-
--- Actividades, postulaciones y asistencia
 
 CREATE TABLE categoria_actividad (
   id_categoria INT AUTO_INCREMENT PRIMARY KEY,
@@ -125,8 +107,7 @@ CREATE TABLE actividad (
   CONSTRAINT chk_actividad CHECK (cupo > 0 AND hora_fin > hora_inicio)
 );
 
--- cancelada: borrado lógico, no se usa DELETE
--- Una cancelada no ocupa cupo
+
 CREATE TABLE postulacion (
   id_postulacion INT AUTO_INCREMENT PRIMARY KEY,
   id_voluntario INT NOT NULL,
@@ -144,8 +125,7 @@ CREATE TABLE postulacion (
   FOREIGN KEY (id_admin_resuelve) REFERENCES usuario(id_usuario)
 );
 
--- Coordinadores de cada actividad, puede haber varios
--- Quitar a un coordinador no borra la fila, pone activo = 0
+
 CREATE TABLE actividad_coordinador (
   id_actividad INT NOT NULL,
   id_coordinador INT NOT NULL,   -- es el id_usuario del coordinador
@@ -158,11 +138,7 @@ CREATE TABLE actividad_coordinador (
   FOREIGN KEY (id_admin_asigna) REFERENCES usuario(id_usuario)
 );
 
--- Solo se crea asistencia para postulaciones aceptadas
--- estado: presente, ausente o justificada
--- Presente: hora_entrada obligatoria, hora_salida se llena antes de finalizar
--- Ausente o justificada: sin horas, la justificada necesita observación
--- Las horas se calculan con la vista vista_horas_voluntario
+
 CREATE TABLE asistencia (
   id_asistencia INT AUTO_INCREMENT PRIMARY KEY,
   id_postulacion INT NOT NULL UNIQUE,
@@ -181,14 +157,7 @@ CREATE TABLE asistencia (
   )
 );
 
--- Faltas, reactivaciones y evaluación de admisión
 
--- Historial de faltas: una fila por cada asistencia marcada ausente
--- vigente = cuenta para el límite de 5
--- justificada = el administrador la justificó, no cuenta
--- corregida = se marcó ausente por error y se corrigió a presente
--- anulada = la anuló una reactivación, no cuenta y no se borra
--- tenia_disponibilidad es solo informativa
 CREATE TABLE reactivacion_voluntario (
   id_reactivacion INT AUTO_INCREMENT PRIMARY KEY,
   id_voluntario INT NOT NULL,
@@ -214,9 +183,7 @@ CREATE TABLE falta_voluntario (
   FOREIGN KEY (id_reactivacion) REFERENCES reactivacion_voluntario(id_reactivacion)
 );
 
--- Evaluación de admisión: una por voluntario, la hace un administrador
--- resultado_automatico lo calcula la app
--- decision_final la decide el administrador, si es distinta del automático motivo_cambio es obligatorio
+
 CREATE TABLE evaluacion_admision (
   id_evaluacion INT AUTO_INCREMENT PRIMARY KEY,
   id_voluntario INT NOT NULL UNIQUE,
@@ -234,7 +201,6 @@ CREATE TABLE evaluacion_admision (
   CONSTRAINT chk_evaluacion CHECK (decision_final = resultado_automatico OR motivo_cambio IS NOT NULL)
 );
 
--- Métodos de pago, donantes y donaciones
 
 CREATE TABLE metodo_pago (
   id_metodo_pago INT AUTO_INCREMENT PRIMARY KEY,
@@ -258,18 +224,7 @@ CREATE TABLE donante (
   fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Dinero: id_metodo_pago, monto y moneda obligatorios, lo de especie en NULL
--- Especie: descripcion_especie y modalidad_entrega obligatorios, lo de dinero en NULL
--- Recojo a domicilio: la app llena direccion_recojo, fecha_recojo y estado_recojo
--- estado_recojo empieza en solicitado, pasa a asignado cuando se elige al coordinador
--- y termina en recogido o cancelado
--- Si es oficina o es dinero esos campos quedan en NULL
--- id_coordinador_recojo: el coordinador que recoge la donación, es opcional
--- estado: las donaciones de la pantalla pública entran pendiente y un administrador
--- las confirma o rechaza
--- Las que registra un administrador entran confirmadas
--- Las rechazadas no cuentan en los reportes
--- El CHECK funciona desde MySQL 8.0.16
+
 CREATE TABLE donacion (
   id_donacion INT AUTO_INCREMENT PRIMARY KEY,
   id_donante INT NOT NULL,
@@ -309,7 +264,6 @@ CREATE TABLE donacion (
   )
 );
 
--- Bitácora
 
 CREATE TABLE bitacora (
   id_bitacora INT AUTO_INCREMENT PRIMARY KEY,
@@ -322,8 +276,7 @@ CREATE TABLE bitacora (
   FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario)
 );
 
--- Detalle de la bitácora: una fila por cada campo que cambió
--- Lo escribe la app en la misma transacción del cambio
+
 CREATE TABLE bitacora_detalle (
   id_detalle INT AUTO_INCREMENT PRIMARY KEY,
   id_bitacora INT NOT NULL,
@@ -333,9 +286,6 @@ CREATE TABLE bitacora_detalle (
   FOREIGN KEY (id_bitacora) REFERENCES bitacora(id_bitacora)
 );
 
--- Vista de horas de cada voluntario
--- Suma (hora_salida - hora_entrada) de las asistencias presente con salida
--- No guarda datos, se calcula en cada consulta
 
 CREATE VIEW vista_horas_voluntario AS
 SELECT v.id_voluntario,
@@ -349,8 +299,7 @@ LEFT JOIN asistencia a ON a.id_postulacion = p.id_postulacion
                       AND a.estado = 'presente' AND a.hora_salida IS NOT NULL
 GROUP BY v.id_voluntario, u.nombres, u.apellido_paterno, u.apellido_materno;
 
--- Vista de faltas vigentes
--- Voluntarios aprobados con faltas sin justificar
+
 
 CREATE VIEW vista_faltas_vigentes AS
 SELECT v.id_voluntario,
@@ -363,7 +312,7 @@ JOIN falta_voluntario f ON f.id_voluntario = v.id_voluntario AND f.estado = 'vig
 WHERE v.estado = 'aprobado'
 GROUP BY v.id_voluntario, u.nombres, u.apellido_paterno, u.apellido_materno, u.cedula;
 
--- Vista de cupos de cada actividad
+
 
 CREATE VIEW vista_cupos_actividad AS
 SELECT a.id_actividad, a.nombre, a.fecha, a.estado, a.cupo,
@@ -373,8 +322,7 @@ FROM actividad a
 LEFT JOIN postulacion p ON p.id_actividad = a.id_actividad AND p.estado = 'aceptada'
 GROUP BY a.id_actividad, a.nombre, a.fecha, a.estado, a.cupo;
 
--- Vista de bitácora legible
--- La bitácora con el nombre de quien hizo la acción y sus cambios en una sola columna
+
 
 CREATE VIEW vista_bitacora_legible AS
 SELECT b.id_bitacora, b.fecha, u.usuario, r.nombre AS rol, b.accion, b.tabla_afectada, b.id_registro, b.detalle,
@@ -385,9 +333,6 @@ FROM bitacora b
 JOIN usuario u ON u.id_usuario = b.id_usuario
 JOIN rol r ON r.id_rol = u.id_rol;
 
--- Disparadores, fechas automáticas
--- Al aprobar un voluntario MySQL pone fecha_aprobacion
--- Al aceptar o rechazar una postulación pendiente MySQL pone fecha_resolucion
 
 DELIMITER $$
 
@@ -411,7 +356,7 @@ END$$
 
 DELIMITER ;
 
--- Datos fijos (catálogos)
+
 
 INSERT INTO rol (nombre, panel) VALUES
   ('Administrador', 'administrador'),
@@ -432,18 +377,3 @@ INSERT INTO categoria_actividad (nombre, icono, color) VALUES
   ('Abrigo', 'abrigo', '#8E6BBF'),
   ('Recaudacion', 'corazon', '#DA291C');
 
--- Notas para la app
--- Cancelar una actividad programada: hacer las dos instrucciones juntas y confirmar con commit
--- UPDATE postulacion SET estado = 'cancelada' WHERE id_actividad = %s AND estado IN ('pendiente', 'aceptada');
--- UPDATE actividad SET estado = 'cancelada' WHERE id_actividad = %s;
--- Al designar un voluntario se inserta la postulación ya aceptada
--- La app debe poner fecha_resolucion = NOW() porque el disparador solo actúa
--- cuando una postulación cambia de pendiente a aceptada o rechazada
--- Faltas: cuentan las filas de falta_voluntario con estado vigente
--- Al llegar a 5 la app avisa al administrador, que decide dar de baja o reactivar con un motivo
--- La reactivación queda en reactivacion_voluntario y marca las faltas vigentes como anuladas
--- Un coordinador puede añadir voluntarios a sus actividades
--- Contraseñas: la app las guarda con bcrypt (60 caracteres)
--- Para los usuarios de prueba ejecutar una vez: python crear_claves_prueba.py
--- Edad mínima de 18 años: se valida en la app con fecha_nacimiento
--- porque MySQL no permite usar la fecha de hoy dentro de un CHECK

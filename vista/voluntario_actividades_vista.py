@@ -1,8 +1,4 @@
-# Vista de inicio del voluntario (pestaña Actividades)
-# Bienvenida, 3 tarjetas de resumen y dos columnas
-# (próximas actividades y mis postulaciones con donar)
-# Solo dibuja, no usa SQL ni valida nada, le pide todo al controlador
-
+# Vista de inicio del voluntario
 import tkinter as tk
 
 import config
@@ -41,7 +37,6 @@ class ActividadesVista(Pagina):
         self._tarjeta_postulaciones(derecha, datos["postulaciones"]).pack(fill="x")
         self._tarjeta_donar(derecha).pack(fill="x", pady=(14, 0))
 
-    # partes de la pantalla
     def _bienvenida(self, datos):
         fila = tk.Frame(self.cuerpo, bg=config.FONDO)
         fila.pack(fill="x", pady=(20, 6))
@@ -54,7 +49,6 @@ class ActividadesVista(Pagina):
                  font=tema.f(10), fg=config.GRIS, bg=config.FONDO).pack(anchor="w")
 
     def _aviso_cuenta(self, datos):
-        """Cuadro de aviso cuando la cuenta todavía no está aprobada"""
         if datos["estado_cuenta"] == "pendiente":
             fondo, borde, letra = tema.AMARILLO, tema.AMARILLO_BORDE, tema.AMARILLO_TEXTO
         else:
@@ -81,7 +75,6 @@ class ActividadesVista(Pagina):
             tarjeta.grid(row=0, column=columna, sticky="ew", padx=(0 if columna == 0 else 8, 0 if columna == 2 else 8))
 
     def _encabezado(self, tarjeta, icono, titulo, texto_enlace, al_enlace):
-        """Fila de arriba de una tarjeta, ícono y título a la izquierda y enlace a la derecha"""
         fila = tk.Frame(tarjeta.interior, bg=config.BLANCO)
         fila.pack(fill="x")
         tk.Label(fila, image=imagenes.icono(icono, "rojo", 26), bg=config.BLANCO).pack(side="left")
@@ -101,7 +94,6 @@ class ActividadesVista(Pagina):
             fila = tk.Frame(tarjeta.interior, bg=config.BLANCO)
             fila.pack(fill="x", pady=7)
 
-            # Insignia con el día y el mes
             insignia = tk.Frame(fila, bg=config.ROJO_CLARO, width=58, height=58)
             insignia.pack(side="left")
             insignia.pack_propagate(False)
@@ -158,7 +150,6 @@ class ActividadesVista(Pagina):
                   relief="flat", padx=16, pady=8, cursor="hand2").pack(side="right", padx=16)
         return caja
 
-    # acciones
     def _ver_detalle(self, actividad):
         VentanaDetalleActividad(self, actividad, self._postular)
 

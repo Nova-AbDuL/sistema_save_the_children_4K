@@ -1,7 +1,4 @@
-# VISTA del módulo "Donaciones" del administrador:
-# filtros por estado y por tipo, búsqueda, tabla y panel de detalle con Confirmar / Rechazar
-# y el control del recojo. "Registrar donación" abre una ventana. Solo dibuja.
-
+# VISTA del módulo "Donaciones" del administrador
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -21,7 +18,7 @@ class AdminDonacionesVista(tk.Frame):
         super().__init__(padre, bg=config.FONDO)
         self.controlador = controlador
         self.filtro = "pendiente"
-        self.tipo = None                    # None = todos los tipos
+        self.tipo = None
         self.id_seleccionado = None
         self.botones_filtro = {}
 
@@ -39,7 +36,6 @@ class AdminDonacionesVista(tk.Frame):
         self._armar_cuerpo()
         self.cargar()
 
-    # ---------- Armado ----------
     def _armar_filtros(self):
         fila = tk.Frame(self, bg=config.FONDO)
         fila.pack(fill="x", padx=28)
@@ -88,7 +84,6 @@ class AdminDonacionesVista(tk.Frame):
         self.detalle.pack_propagate(False)
         self._detalle_vacio()
 
-    # ---------- Datos ----------
     def cargar(self):
         respuesta = self.controlador.datos_lista(self.filtro, self.tipo, self.texto_busqueda.get())
         if not respuesta.ok:
@@ -136,7 +131,6 @@ class AdminDonacionesVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # ---------- Panel de detalle ----------
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -175,7 +169,6 @@ class AdminDonacionesVista(tk.Frame):
             tk.Label(fila, text=valor, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                      wraplength=150, justify="left").pack(side="left", anchor="n")
 
-    # ---------- Acciones ----------
     def _accion(self, clave, d):
         if clave == "rechazar":
             VentanaMotivo(self, d["donante"],
@@ -204,7 +197,7 @@ class AdminDonacionesVista(tk.Frame):
             return
         mostrar_respuesta(accion(d["id_donacion"]), self)
         self.cargar()
-        if self.id_seleccionado is not None:      # sigue en la lista: se actualiza su detalle
+        if self.id_seleccionado is not None:
             self._al_seleccionar(None)
 
     def _actualizar_detalle(self):

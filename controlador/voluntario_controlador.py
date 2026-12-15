@@ -1,6 +1,4 @@
 # Controlador del panel del voluntario
-# Aquí están las reglas, quién puede postularse, cupos, validar el motivo, etc
-
 from mysql.connector import Error as ErrorMySQL
 
 from modelo import actividad_modelo, voluntario_modelo
@@ -10,7 +8,6 @@ from utilidades.respuesta import Respuesta
 MOTIVO_MIN = 5
 MOTIVO_MAX = 255
 
-# Lo que significa cada estado
 TEXTOS_ESTADOS = {
     "Tu cuenta": [
         ("pendiente", "Te registraste y un administrador aún está revisando tus datos. "
@@ -46,9 +43,7 @@ class VoluntarioControlador:
     def _id_voluntario(self):
         return sesion.obtener()["id_voluntario"]
 
-    # pantalla de inicio (Actividades)
     def datos_inicio(self):
-        #Todo lo que necesita la pantalla principal en una sola respuesta
         try:
             id_vol = self._id_voluntario()
             perfil = voluntario_modelo.obtener_perfil(id_vol)
@@ -73,7 +68,6 @@ class VoluntarioControlador:
         return Respuesta(True, datos=datos)
 
     def _preparar_actividad(self, a, estado_cuenta):
-        #Agrega a cada actividad los textos y qué botón se muestra
         libres = max(a["cupo"] - a["aceptados"], 0)
         accion, texto_boton = self._decidir_boton(estado_cuenta, a, libres)
         return {
@@ -91,7 +85,7 @@ class VoluntarioControlador:
             "lugar": f"{a['lugar']}, {a['macrodistrito']}",
             "cupos_texto": f"{libres} cupos libres de {a['cupo']}" if libres > 0 else "Cupo completo",
             "mi_estado": a["mi_estado"],
-            "accion": accion,  # postular, bloqueado o ya_postulo
+            "accion": accion,
             "texto_boton": texto_boton,
         }
 
@@ -118,12 +112,11 @@ class VoluntarioControlador:
             "lugar": p["lugar"],
             "enviada": formatos.fecha_corta(p["fecha_postulacion"]),
             "resuelta": formatos.fecha_corta(p["fecha_resolucion"]) if p["fecha_resolucion"] else "",
-            "observacion": p["observacion"] or "",  # comentario del administrador
+            "observacion": p["observacion"] or "",
             "designado": p["origen"] == "administrador",
             "puede_retirar": p["estado"] == "pendiente",
         }
 
-    # postularse
     def postular(self, id_actividad, motivo):
         motivo = motivo.strip()
         if len(motivo) < MOTIVO_MIN:
@@ -139,7 +132,6 @@ class VoluntarioControlador:
             perfil = voluntario_modelo.obtener_perfil(id_vol)
             actividad = actividad_modelo.buscar_actividad(id_actividad)
 
-            # Reglas, el botón de la vista ya las respeta pero aquí se revisan otra vez
             if perfil["estado"] != "aprobado":
                 return Respuesta(False, "No puedes postularte", MENSAJES_CUENTA.get(perfil["estado"], ""))
             if actividad is None:
@@ -171,7 +163,6 @@ class VoluntarioControlador:
             return _error_bd(error)
         return Respuesta(True, "Postulación retirada", "Tu postulación fue retirada.", tipo="info")
 
-    # mis postulaciones
     def datos_postulaciones(self):
         try:
             filas = actividad_modelo.listar_postulaciones(self._id_voluntario())
@@ -179,7 +170,6 @@ class VoluntarioControlador:
             return _error_bd(error)
         return Respuesta(True, datos=[self._preparar_postulacion(p) for p in filas])
 
-    # mis horas
     def datos_horas(self):
         try:
             id_vol = self._id_voluntario()
@@ -195,7 +185,6 @@ class VoluntarioControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # mi perfil
     def datos_perfil(self):
         try:
             p = voluntario_modelo.obtener_perfil(self._id_voluntario())

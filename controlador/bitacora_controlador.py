@@ -1,7 +1,4 @@
-# Controlador del módulo Bitácora del administrador, solo consulta
-# Reglas: solo un administrador la ve, las fechas del filtro son opcionales
-# y Desde no puede ser después de Hasta
-
+# Controlador del módulo Bitácora del administrador
 from mysql.connector import Error as ErrorMySQL
 
 import config
@@ -22,7 +19,7 @@ TODAS_ACCIONES = "Todas las acciones"
 
 class BitacoraControlador:
     def __init__(self):
-        self.usuarios = {}  # texto de la lista a id_usuario
+        self.usuarios = {}
 
     def _es_admin(self):
         usuario = sesion.obtener()
@@ -33,7 +30,6 @@ class BitacoraControlador:
         return Respuesta(False, "Sin permiso", "Solo un administrador puede ver la bitácora.")
 
     def opciones(self):
-        #Datos para las listas del filtro, usuarios y acciones
         if not self._es_admin():
             return self._sin_permiso()
         try:
@@ -82,7 +78,6 @@ class BitacoraControlador:
         return Respuesta(True, datos=datos)
 
     def cambios(self, id_bitacora):
-        #Los campos que cambió un movimiento, vacío si no guardó cambios
         if not self._es_admin():
             return self._sin_permiso()
         try:

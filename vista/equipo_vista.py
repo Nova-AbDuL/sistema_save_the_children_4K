@@ -1,8 +1,4 @@
 # Vista Voluntarios del coordinador
-# Sus actividades programadas a la izquierda y los voluntarios aceptados a la derecha
-# con el botón Añadir voluntario
-# Solo dibuja
-
 import tkinter as tk
 from tkinter import ttk
 
@@ -47,7 +43,6 @@ class EquipoVista(tk.Frame):
         self._detalle_vacio()
         self.cargar()
 
-    # datos
     def cargar(self):
         respuesta = self.controlador.datos_lista()
         if not respuesta.ok:
@@ -77,7 +72,6 @@ class EquipoVista(tk.Frame):
             return
         self._pintar_detalle(respuesta.datos)
 
-    # detalle
     def _limpiar_detalle(self):
         for widget in self.detalle.winfo_children():
             widget.destroy()
@@ -118,7 +112,6 @@ class EquipoVista(tk.Frame):
             tk.Label(zona.interior, text=detalle, font=tema.f(8), fg=config.GRIS, bg=config.BLANCO,
                      anchor="w", wraplength=310, justify="left").pack(fill="x")
 
-    # acciones
     def _anadir(self, d):
         respuesta = self.controlador.voluntarios_disponibles(d["id_actividad"])
         if not respuesta.ok:

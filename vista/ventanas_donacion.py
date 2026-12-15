@@ -1,7 +1,4 @@
-# Ventana del módulo Donaciones:
-#   VentanaDonacion -> el administrador registra una donación (dinero o en especie)
-# Solo dibuja: las reglas están en el controlador.
-
+# Ventana del módulo Donaciones
 import tkinter as tk
 from tkinter import messagebox
 
@@ -67,7 +64,6 @@ class VentanaDonacion(VentanaBase):
         self.al_terminar()
 
 
-
 TITULOS_DONANTE = {
     "ci_nit": "CÉDULA DE IDENTIDAD O NIT", "razon_social": "NOMBRE DE LA EMPRESA", "nombres": "NOMBRES",
     "apellido_paterno": "APELLIDO PATERNO", "apellido_materno": "APELLIDO MATERNO (OPCIONAL)",
@@ -76,8 +72,6 @@ TITULOS_DONANTE = {
 
 
 class VentanaEditarDonante(VentanaBase):
-    """El administrador corrige los datos de un donante (incluido el CI/NIT)."""
-
     def __init__(self, padre, controlador, id_donante, al_terminar):
         super().__init__(padre, "Editar donante", 520, 640)
         self.controlador = controlador

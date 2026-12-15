@@ -1,6 +1,4 @@
 # Controlador del módulo Coordinadores del administrador
-# Crear las cuentas de coordinador, verlas y desactivarlas o reactivarlas
-
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError
 
@@ -26,7 +24,7 @@ def _error_bd(error):
 class AdminCoordinadoresControlador:
     CAMPOS = CAMPOS
     EXTENSIONES = EXTENSIONES
-    DOCUMENTOS = documentos.TIPOS  # (clave, texto, obligatorio) la ventana los dibuja con esta lista
+    DOCUMENTOS = documentos.TIPOS
 
     def filtros(self):
         return FILTROS
@@ -40,7 +38,6 @@ class AdminCoordinadoresControlador:
     def _sin_permiso():
         return Respuesta(False, "Sin permiso", "Solo un administrador puede hacer esto.")
 
-    # lista
     def datos_lista(self, activo=1, texto=""):
         if not self._es_admin():
             return self._sin_permiso()
@@ -65,7 +62,6 @@ class AdminCoordinadoresControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # detalle
     def datos_detalle(self, id_coordinador):
         if not self._es_admin():
             return self._sin_permiso()
@@ -91,7 +87,6 @@ class AdminCoordinadoresControlador:
         }
         return Respuesta(True, datos=datos)
 
-    # crear
     def _validar(self, campo, v):
         if campo == "nombres":
             return val.validar_nombres(v["nombres"])
@@ -122,12 +117,10 @@ class AdminCoordinadoresControlador:
         return error
 
     def validar_documento(self, tipo, ruta):
-        #Revisa el archivo elegido para un documento, devuelve el error o vacío
         obligatorio = any(t == tipo and obl for t, _, obl in self.DOCUMENTOS)
         return documentos.revisar(ruta, obligatorio)
 
     def crear(self, valores, rutas=None):
-        #valores son los campos escritos y rutas son los archivos elegidos
         if not self._es_admin():
             return self._sin_permiso()
         admin = sesion.obtener()
@@ -165,7 +158,7 @@ class AdminCoordinadoresControlador:
         try:
             guardados = documentos.guardar(elegidos, carpeta)
         except OSError as error:
-            documentos.borrar_carpeta(carpeta)  # carpeta nueva de esta cuenta, se limpia si falló
+            documentos.borrar_carpeta(carpeta)
             return Respuesta(False, "Error", "No se pudieron guardar los documentos.\n\nDetalle: " + str(error),
                              tipo="error")
         try:
@@ -180,16 +173,13 @@ class AdminCoordinadoresControlador:
                          f"La cuenta de {nombre} quedó creada.\nEntrégale su usuario y su contraseña inicial; "
                          "puede cambiarla desde su panel.", tipo="info")
 
-    # documentos
     def abrir_documento(self, id_usuario, tipo):
         return documentos_admin.abrir(id_usuario, tipo)
 
     def verificar_documento(self, id_usuario, tipo):
         return documentos_admin.verificar(id_usuario, tipo)
 
-    # desactivar y reactivar
     def mensaje_confirmar(self, id_coordinador, nueva):
-        #Texto para confirmar, nueva es desactivar o reactivar
         r = self.datos_detalle(id_coordinador)
         if not r.ok:
             return r

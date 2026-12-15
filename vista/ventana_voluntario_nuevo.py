@@ -1,6 +1,4 @@
-# Ventana "Nuevo voluntario" (la usa el administrador). Solo dibuja: las reglas están en
-# AdminVoluntarioNuevoControlador.
-
+# Ventana "Nuevo voluntario"
 import tkinter as tk
 
 import config
@@ -11,7 +9,6 @@ from vista.ventanas_voluntario import VentanaBase
 
 
 class VentanaVoluntarioNuevo(VentanaBase):
-    # (campo, título, oculto)
     CAMPOS = [
         ("cedula", "Cédula de identidad", False),
         ("nombres", "Nombres", False),
@@ -63,13 +60,11 @@ class VentanaVoluntarioNuevo(VentanaBase):
                 self.campos["extension"] = CampoLista(self.area.contenido, "Extensión de la cédula",
                                                       self.controlador.EXTENSIONES, margen=18)
 
-        # Documentos: todos opcionales
         self.archivos = {}
         for tipo, texto, _ in self.controlador.DOCUMENTOS:
             self.archivos[tipo] = CampoArchivo(self.area.contenido, texto + " (opcional)",
                                                lambda ruta, t=tipo: self._revisar_documento(t, ruta), margen=18)
 
-        # Por defecto la cuenta queda aprobada
         self.aprobado = tk.BooleanVar(value=True)
         tk.Checkbutton(self.area.contenido, text="Crear la cuenta ya aprobada (podrá postularse de inmediato)",
                        variable=self.aprobado, font=tema.f(9), fg=config.NEGRO, bg=config.BLANCO,

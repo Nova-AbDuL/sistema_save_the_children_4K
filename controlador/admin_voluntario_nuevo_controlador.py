@@ -1,12 +1,4 @@
-# CONTROLADOR de "Nuevo voluntario" (lo crea el ADMINISTRADOR desde su panel).
-# Reglas (más flexibles que el registro público):
-#   - Solo un administrador.
-#   - Los mismos campos y formatos que el registro, pero los documentos son opcionales.
-#   - El administrador escribe la contraseña inicial.
-#   - Por defecto el voluntario queda aprobado (puede dejarlo pendiente).
-#   - Usuario, correo y cédula no pueden repetirse. Todo queda en la bitácora.
-# Reutiliza las reglas de RegistroControlador sin modificarlo. No usa tkinter.
-
+# CONTROLADOR de "Nuevo voluntario"
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError
 
@@ -19,7 +11,6 @@ from utilidades.respuesta import Respuesta
 
 class AdminVoluntarioNuevoControlador(RegistroControlador):
     def validar_documento(self, tipo, ruta):
-        """Aquí ningún documento es obligatorio."""
         return documentos.revisar(ruta, False)
 
     @staticmethod

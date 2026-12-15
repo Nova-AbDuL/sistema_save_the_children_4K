@@ -1,6 +1,4 @@
-# VISTA del módulo "Reportes" del administrador: se elige el reporte, el período (opcional),
-# se ve la tabla con su resumen y se puede guardar como archivo CSV. Solo dibuja.
-
+# VISTA del módulo "Reportes" del administrador
 import tkinter as tk
 from tkinter import filedialog, ttk
 
@@ -8,7 +6,7 @@ import config
 from utilidades import tema
 from utilidades.componentes import Tarjeta, boton_pequeno
 from utilidades.graficos import Grafico
-from utilidades.widgets import mostrar_respuesta
+from utilidades.widgets import CampoFecha, mostrar_respuesta
 
 
 class ReportesVista(tk.Frame):
@@ -35,15 +33,19 @@ class ReportesVista(tk.Frame):
         self.descripcion = tk.Label(self, text="", font=tema.f(9), fg=config.GRIS, bg=config.FONDO)
         self.descripcion.pack(anchor="w", padx=28, pady=(8, 0))
 
-        periodo = tk.Frame(self, bg=config.FONDO)
-        periodo.pack(fill="x", padx=28, pady=(6, 0))
-        self.caja_desde = self._caja(periodo, "Desde (DD/MM/AAAA)")
-        self.caja_hasta = self._caja(periodo, "Hasta (DD/MM/AAAA)")
-        boton_pequeno(periodo, "Generar", self.generar).pack(side="left", padx=(4, 6), pady=(14, 0))
-        boton_pequeno(periodo, "Limpiar período", self._limpiar, "borde").pack(side="left", pady=(14, 0))
-        boton_pequeno(periodo, "Guardar como CSV", self._exportar, "borde").pack(side="right", pady=(14, 0))
+        tarjeta_periodo = Tarjeta(self, relleno=8)
+        tarjeta_periodo.pack(fill="x", padx=28, pady=(8, 0))
+        periodo = tarjeta_periodo.interior
+        minimo, maximo = controlador.rango_periodo()
+        self.caja_desde = CampoFecha(periodo, "DESDE", minimo, maximo, margen=None)
+        self.caja_desde.pack(side="left", padx=(0, 24))
+        self.caja_hasta = CampoFecha(periodo, "HASTA", minimo, maximo, margen=None)
+        self.caja_hasta.pack(side="left", padx=(0, 24))
+        boton_pequeno(periodo, "Generar", self.generar).pack(side="left", padx=(0, 6), anchor="s", pady=(0, 20))
+        boton_pequeno(periodo, "Limpiar período", self._limpiar, "borde").pack(side="left", anchor="s", pady=(0, 20))
+        boton_pequeno(periodo, "Guardar como CSV", self._exportar, "borde").pack(side="right", anchor="s",
+                                                                                  pady=(0, 20))
 
-        # Gráfico (solo los reportes que lo traen; para los demás se oculta)
         self.grafico = Grafico(self, alto=270)
         self.grafico_visible = False
 
@@ -60,16 +62,6 @@ class ReportesVista(tk.Frame):
         self.resumen.pack(fill="x", padx=28, pady=(10, 18))
         self._elegir(self.clave)
 
-    def _caja(self, padre, titulo):
-        marco = tk.Frame(padre, bg=config.FONDO)
-        marco.pack(side="left", padx=(0, 8))
-        tk.Label(marco, text=titulo, font=tema.f(7), fg=config.GRIS, bg=config.FONDO).pack(anchor="w")
-        caja = tk.Entry(marco, font=tema.f(10), width=14, bd=0, relief="flat", highlightthickness=1,
-                        highlightbackground=config.GRIS_CLARO, highlightcolor=config.ROJO)
-        caja.pack(ipady=4)
-        caja.bind("<Return>", lambda e: self.generar())
-        return caja
-
     def _elegir(self, clave):
         self.clave = clave
         for c, boton in self.botones.items():
@@ -81,8 +73,8 @@ class ReportesVista(tk.Frame):
         self.generar()
 
     def _limpiar(self):
-        self.caja_desde.delete(0, "end")
-        self.caja_hasta.delete(0, "end")
+        self.caja_desde.limpiar()
+        self.caja_hasta.limpiar()
         self.generar()
 
     def generar(self):
@@ -116,7 +108,7 @@ class ReportesVista(tk.Frame):
         ruta = filedialog.asksaveasfilename(parent=self, title="Guardar reporte", defaultextension=".csv",
                                             initialfile=self.controlador.nombre_sugerido(self.clave),
                                             filetypes=[("Archivo CSV", "*.csv")])
-        if not ruta:        # canceló
+        if not ruta:
             return
         mostrar_respuesta(self.controlador.exportar(self.clave, self.caja_desde.get(), self.caja_hasta.get(), ruta),
                           self)

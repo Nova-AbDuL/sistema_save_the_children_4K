@@ -1,8 +1,4 @@
-# Gráficos sencillos dibujados con tk.Canvas (sin instalar nada). Solo DIBUJAN lo que el controlador
-# les entrega: no consultan la base ni calculan reglas.
-#   spec["tipo"] == "barras": barras con su texto encima
-#   spec["tipo"] == "lineas": puntos, recta del modelo, meta, cruce y proyección
-
+# Gráficos sencillos dibujados con tk.Canvas
 import math
 import tkinter as tk
 
@@ -16,7 +12,6 @@ REJILLA = "#E6E6E3"
 
 
 def _paso_agradable(maximo, marcas=5):
-    """Un paso de eje 'redondo' (1, 2, 5, 10...) para que haya unas 5 marcas."""
     crudo = max(maximo, 1) / marcas
     base = 10 ** math.floor(math.log10(crudo))
     for factor in (1, 2, 5, 10):
@@ -35,7 +30,6 @@ class Grafico(tk.Canvas):
         self.spec = spec
         self._dibujar()
 
-    # ---------- base ----------
     def _dibujar(self):
         self.delete("all")
         if not self.spec:
@@ -51,7 +45,6 @@ class Grafico(tk.Canvas):
             self._lineas()
 
     def _ejes(self, y_max, paso_y, etiqueta_y, etiqueta_x=""):
-        """Rejilla horizontal, marcas del eje Y y los dos ejes. Devuelve una función valor -> pixel Y."""
         alto_util = self.alto - self.arr - self.aba
 
         def py(v):
@@ -70,7 +63,6 @@ class Grafico(tk.Canvas):
                              font=tema.f(8), fill=config.GRIS)
         return py
 
-    # ---------- barras ----------
     def _barras(self):
         barras = self.spec["barras"]
         maximo = max([b["valor"] for b in barras] + [1])
@@ -87,7 +79,6 @@ class Grafico(tk.Canvas):
             self.create_text(centro, py(b["valor"]) - 10, text=b["texto"], font=tema.f(9, "bold"), fill=config.NEGRO)
             self.create_text(centro, self.alto - self.aba + 16, text=b["etiqueta"], font=tema.f(9), fill=config.NEGRO)
 
-    # ---------- líneas ----------
     def _lineas(self):
         s = self.spec
         x_max = s["x_max"]
@@ -101,10 +92,8 @@ class Grafico(tk.Canvas):
             self.create_line(px(x), self.alto - self.aba, px(x), self.alto - self.aba + 4, fill=EJE)
             self.create_text(px(x), self.alto - self.aba + 14, text=str(x), font=tema.f(8), fill=config.NEGRO)
 
-        # meta (línea punteada)
         self.create_line(px(0), py(s["meta"]), px(x_max), py(s["meta"]), fill=config.GRIS, dash=(5, 4))
 
-        # recta del modelo, recortada para que no salga del cuadro (0 a 100 %)
         if s["recta"]:
             m, b = s["recta"]
             extremos = [0, x_max]
@@ -115,11 +104,9 @@ class Grafico(tk.Canvas):
                 self.create_line(px(xs[0]), py(m * xs[0] + b), px(xs[-1]), py(m * xs[-1] + b),
                                  fill=config.ROJO, width=3)
 
-        # datos observados
         for x, y in s["puntos"]:
             self.create_oval(px(x) - 5, py(y) - 5, px(x) + 5, py(y) + 5, fill=AZUL, outline="")
 
-        # proyección (círculo hueco) y cruce con la meta (rombo)
         if s["proyeccion"]:
             x, y, texto = s["proyeccion"]
             if 0 <= y <= 100 and x <= x_max:
@@ -133,7 +120,6 @@ class Grafico(tk.Canvas):
             self.create_polygon(cx, cy - 6, cx + 6, cy, cx, cy + 6, cx - 6, cy, fill=config.ROJO, outline="")
             self.create_text(cx + 10, cy - 34, text=texto, anchor="w", font=tema.f(9), fill=config.NEGRO)
 
-        # leyenda abajo a la izquierda (ahí la recta ya no pasa)
         leyenda = []
         if s["recta"]:
             leyenda.append((config.ROJO, f"Modelo lineal  {s['formula']}", "linea"))

@@ -1,7 +1,4 @@
 # Vista del módulo Bitácora del administrador
-# Filtros, tabla y el detalle del movimiento elegido
-# Es solo de lectura y solo dibuja, las reglas están en el controlador
-
 import tkinter as tk
 from tkinter import ttk
 
@@ -15,7 +12,7 @@ class BitacoraVista(tk.Frame):
     def __init__(self, padre, controlador, panel):
         super().__init__(padre, bg=config.FONDO)
         self.controlador = controlador
-        self.filas = {}  # iid de la tabla a fila
+        self.filas = {}
 
         encabezado = tk.Frame(self, bg=config.FONDO)
         encabezado.pack(fill="x", padx=28, pady=(24, 12))
@@ -131,7 +128,6 @@ class BitacoraVista(tk.Frame):
                      anchor="w").pack(fill="x", pady=(8, 0))
             tk.Label(tarjeta.interior, text=valor, font=tema.f(10), fg=config.NEGRO, bg=config.BLANCO, anchor="w",
                      wraplength=250, justify="left").pack(fill="x")
-        # Qué campos cambiaron, si el movimiento los guardó
         respuesta = self.controlador.cambios(f["id"])
         if respuesta.ok and respuesta.datos:
             tk.Label(tarjeta.interior, text="Cambios", font=tema.f(9, "bold"), fg=config.ROJO,

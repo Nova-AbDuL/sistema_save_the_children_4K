@@ -1,6 +1,4 @@
-# Vista de Olvidaste tu contraseña (ventana emergente)
-# Paso 1 se escribe el correo y paso 2 la contraseña nueva
-
+# Vista de Olvidaste tu contraseña
 import tkinter as tk
 
 import config
@@ -59,7 +57,6 @@ class VentanaRecuperar(tk.Toplevel):
             mostrar_respuesta(respuesta, self)
             return
 
-        # Pasamos al paso 2
         self.id_usuario = respuesta.datos["id_usuario"]
         self.etiqueta_hola.config(text="Hola, " + respuesta.datos["usuario"] + ". Escribe tu nueva contraseña.")
         self.paso1.pack_forget()

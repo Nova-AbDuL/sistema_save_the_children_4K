@@ -1,6 +1,4 @@
-# Colores, fuentes y etiquetas que se usan en todas las pantallas
-# Para cambiar el aspecto de la app se cambia aquí
-
+# Colores
 import tkinter.font as tkfont
 
 import config
@@ -18,8 +16,6 @@ _fuente = None
 
 
 def fuente():
-    """Devuelve Poppins si está instalada, si no usa la letra de config
-    Se llama después de crear la ventana"""
     global _fuente
     if _fuente is None:
         _fuente = "Poppins" if "Poppins" in tkfont.families() else config.FUENTE
@@ -27,11 +23,9 @@ def fuente():
 
 
 def f(tamano, estilo="normal"):
-    """Atajo para escribir fuentes: f(12, "bold")"""
     return (fuente(), tamano, estilo)
 
 
-# estado: (color de fondo, color de letra, texto)
 ESTADOS = {
     "pendiente": (AMARILLO, AMARILLO_TEXTO, "Pendiente"),
     "aceptada": (VERDE_CLARO, "#1F7A44", "Aceptada"),

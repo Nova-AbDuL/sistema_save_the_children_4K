@@ -1,3 +1,4 @@
+# Punto de entrada: abre el sistema
 from tkinter import messagebox
 
 import ttkbootstrap as ttk
@@ -32,7 +33,6 @@ from vista.panel_voluntario_vista import PanelVoluntarioVista
 from vista.registro_vista import RegistroVista
 
 class App(ttk.Window):
-
     def __init__(self):
         super().__init__(themename="flatly")
         self.title(config.NOMBRE_APP + " - " + config.SUBTITULO_APP)

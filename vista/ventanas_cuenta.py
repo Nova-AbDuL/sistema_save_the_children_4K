@@ -1,6 +1,4 @@
 # Ventanas emergentes del panel de usuario
-# VentanaCambiarContrasena, VentanaPerfilCuenta y VentanaAcerca
-
 import tkinter as tk
 
 import config
@@ -19,7 +17,6 @@ class VentanaCambiarContrasena(VentanaBase):
         tk.Label(self, text="Mínimo 8 caracteres, con al menos una letra y un número.", font=tema.f(9),
                  fg=config.GRIS, bg=config.BLANCO).pack(anchor="w", padx=30, pady=(0, 6))
 
-        # Cada CampoLinea se coloca solo con el margen indicado
         self.campos = {
             "actual": CampoLinea(self, "Contraseña actual", oculto=True, margen=30),
             "nueva": CampoLinea(self, "Contraseña nueva", oculto=True, margen=30),
@@ -47,8 +44,6 @@ class VentanaCambiarContrasena(VentanaBase):
 
 
 class VentanaPerfilCuenta(VentanaBase):
-    """Datos de la cuenta (usuario, correo, rol), la usa el administrador"""
-
     def __init__(self, padre, controlador):
         super().__init__(padre, "Mi perfil", 440, 360)
         tk.Label(self, text="Mi perfil", font=tema.f(14, "bold"), fg=config.NEGRO,

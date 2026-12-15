@@ -1,7 +1,4 @@
 # Ventanas emergentes del panel del voluntario
-# VentanaMotivo pide el motivo al postularse
-# VentanaEstados explica qué significa cada estado
-
 import tkinter as tk
 
 import config
@@ -11,8 +8,6 @@ from utilidades.widgets import mostrar_respuesta
 
 
 class VentanaBase(tk.Toplevel):
-    """Base, ventana modal centrada sobre la principal"""
-
     def __init__(self, padre, titulo, ancho, alto):
         super().__init__(padre, bg=config.BLANCO)
         self.title(titulo)
@@ -22,7 +17,7 @@ class VentanaBase(tk.Toplevel):
         x = principal.winfo_rootx() + (principal.winfo_width() - ancho) // 2
         y = principal.winfo_rooty() + (principal.winfo_height() - alto) // 3
         self.geometry(f"{ancho}x{alto}+{max(x, 0)}+{max(y, 0)}")
-        self.wait_visibility()  # en Linux hay que esperar a que se vea antes de grab_set
+        self.wait_visibility()
         self.grab_set()
 
 
@@ -30,9 +25,6 @@ class VentanaMotivo(VentanaBase):
     def __init__(self, padre, nombre_actividad, enviar, al_terminar, titulo="Postularme",
                  encabezado="Postularme a la actividad", pregunta="¿Por qué quieres participar?",
                  boton="Enviar postulación", nota="Entre 5 y 255 caracteres."):
-        """enviar(motivo) debe devolver una Respuesta
-        al_terminar() se llama si salió bien
-        Los textos se pueden cambiar para reutilizar la ventana"""
         super().__init__(padre, titulo, 520, 360)
         self.enviar = enviar
         self.al_terminar = al_terminar
@@ -67,7 +59,6 @@ class VentanaMotivo(VentanaBase):
 
 class VentanaEstados(VentanaBase):
     def __init__(self, padre, textos):
-        """textos viene del controlador"""
         super().__init__(padre, "¿Qué significan los estados?", 580, 650)
         tk.Label(self, text="¿Qué significan los estados?", font=tema.f(14, "bold"), fg=config.NEGRO,
                  bg=config.BLANCO).pack(anchor="w", padx=28, pady=(22, 4))
@@ -89,11 +80,7 @@ class VentanaEstados(VentanaBase):
 
 
 class VentanaDetalleActividad(VentanaBase):
-    """Muestra todos los datos de una actividad, desde aquí se puede postular"""
-
     def __init__(self, padre, a, al_postular):
-        """a es el diccionario de la actividad
-        al_postular(a) se llama si presiona Postularme"""
         super().__init__(padre, a["nombre"], 560, 640)
         self.a = a
         self.al_postular = al_postular

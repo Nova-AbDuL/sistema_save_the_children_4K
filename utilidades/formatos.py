@@ -1,5 +1,4 @@
 # Funciones para escribir fechas y horas en español
-
 from datetime import date, datetime, timedelta
 
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
@@ -7,26 +6,22 @@ DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
 
 def fecha_corta(valor):
-    """Convierte una fecha a texto, si no hay fecha devuelve un guion"""
     if valor is None:
         return "-"
     return f"{valor.day} {MESES[valor.month - 1]} {valor.year}"
 
 
 def hoy_texto():
-    """Fecha de hoy en formato DD/MM/AAAA"""
     return date.today().strftime("%d/%m/%Y")
 
 
 def fecha_con_dia(valor):
-    """Fecha con el día de la semana"""
     if valor is None:
         return "-"
     return f"{DIAS[valor.weekday()]} {valor.day} {MESES[valor.month - 1]} {valor.year}"
 
 
 def hora(valor):
-    """Convierte la hora de MySQL a formato HH:MM"""
     if valor is None:
         return "-"
     if isinstance(valor, timedelta):
@@ -36,12 +31,10 @@ def hora(valor):
 
 
 def rango_horas(inicio, fin):
-    """Devuelve el rango de horas inicio - fin"""
     return hora(inicio) + " - " + hora(fin)
 
 
 def horas_texto(valor):
-    """Convierte las horas decimales a texto"""
     numero = float(valor or 0)
     if numero == int(numero):
         return f"{int(numero)} h"
@@ -49,7 +42,6 @@ def horas_texto(valor):
 
 
 def perfil_en_secciones(p):
-    """Arma las secciones de datos de un voluntario para mostrarlas"""
     return [
         ("Datos personales", [
             ("Cédula", f"{p['cedula']} {p['extension_cedula'] or ''}".strip()),

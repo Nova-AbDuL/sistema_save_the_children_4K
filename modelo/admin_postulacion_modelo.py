@@ -1,10 +1,4 @@
 # Modelo de postulaciones para el administrador
-# Listar, aceptar, rechazar y designar
-# Solo tiene SQL, las reglas están en el controlador
-# Cada cambio anota la bitácora en la misma transacción
-# El cupo se revisa dentro de la transacción con FOR UPDATE
-# para que dos administradores no llenen la misma actividad a la vez
-
 from modelo import detalle_modelo
 from modelo.conexion import conectar
 
@@ -25,11 +19,7 @@ def _bitacora(cursor, id_usuario, accion, id_postulacion, detalle, cambios=None)
     detalle_modelo.anotar(cursor, id_usuario, accion, "postulacion", id_postulacion, detalle, cambios)
 
 
-# consultas
-
 def listar(estado=None, id_actividad=None, texto=""):
-    """Postulaciones con el nombre del voluntario y de la actividad
-    Si estado e id_actividad son None trae todas, texto busca en voluntario y actividad"""
     sql = f"""
         SELECT p.id_postulacion, p.estado, p.origen, p.fecha_postulacion,
                {_NOMBRE} AS voluntario, a.nombre AS actividad, a.fecha
@@ -46,7 +36,6 @@ def listar(estado=None, id_actividad=None, texto=""):
 
 
 def contar_por_estado(id_actividad=None):
-    """Cuenta las postulaciones por estado"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -78,7 +67,6 @@ def obtener(id_postulacion):
 
 
 def listar_actividades_filtro():
-    """Actividades que tienen o pueden tener postulaciones, menos las canceladas"""
     return _consultar("""
         SELECT id_actividad, nombre, fecha FROM actividad
         WHERE estado <> 'cancelada' ORDER BY fecha DESC, id_actividad DESC
@@ -86,7 +74,6 @@ def listar_actividades_filtro():
 
 
 def listar_actividades_programadas():
-    """Actividades a las que todavía se puede designar a alguien"""
     return _consultar("""
         SELECT a.id_actividad, a.nombre, a.fecha, a.cupo,
                (SELECT COUNT(*) FROM postulacion p
@@ -96,7 +83,6 @@ def listar_actividades_programadas():
 
 
 def listar_voluntarios_designables(id_actividad):
-    """Voluntarios aprobados que todavía no tienen postulación en esa actividad"""
     sql = f"""
         SELECT v.id_voluntario, {_NOMBRE} AS nombre, u.cedula
         FROM voluntario v
@@ -110,12 +96,7 @@ def listar_voluntarios_designables(id_actividad):
     return _consultar(sql, (id_actividad,))
 
 
-# cambios
-
 def resolver(id_postulacion, nuevo_estado, observacion, id_usuario, accion, detalle):
-    """Acepta o rechaza una postulación pendiente
-    Devuelve ok, ya (ya no estaba pendiente), actividad (ya no está programada)
-    o cupo (no quedan cupos), los dos últimos solo al aceptar"""
     conexion = conectar()
     try:
         cursor = conexion.cursor()
@@ -155,11 +136,6 @@ def resolver(id_postulacion, nuevo_estado, observacion, id_usuario, accion, deta
 
 
 def designar(id_voluntario, id_actividad, id_usuario, nombre_admin, origen="administrador"):
-    """Un administrador o coordinador pone a un voluntario en una actividad
-    La postulación queda aceptada y se respeta el cupo
-    Devuelve ok, actividad, voluntario o cupo
-    Si ya tenía postulación MySQL da IntegrityError
-    nombre_admin se usa para el detalle de la bitácora"""
     quien = "coordinador" if origen == "coordinador" else "administrador"
     conexion = conectar()
     try:
@@ -180,8 +156,6 @@ def designar(id_voluntario, id_actividad, id_usuario, nombre_admin, origen="admi
             conexion.rollback()
             return "cupo"
         # Entra ya aceptada, el disparador solo actúa en cambios de estado
-        # por eso aquí se pone fecha_resolucion
-        # Si tenía una cancelada se vuelve a abrir ya aceptada
         cursor.execute("""
             SELECT id_postulacion FROM postulacion
             WHERE id_voluntario = %s AND id_actividad = %s AND estado = 'cancelada' FOR UPDATE

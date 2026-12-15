@@ -1,6 +1,4 @@
 # Controlador de la cuenta del usuario que inició sesión
-# Ver los datos de la cuenta y cambiar la contraseña
-
 from mysql.connector import Error as ErrorMySQL
 
 import config
@@ -16,7 +14,6 @@ def _error_bd(error):
 
 class CuentaControlador:
     def datos_acerca(self):
-        #Texto de la ventana Acerca del sistema
         return [
             ("Sistema", config.NOMBRE_APP + " - " + config.SUBTITULO_APP),
             ("Versión", config.VERSION + " (prototipo académico)"),
@@ -26,7 +23,6 @@ class CuentaControlador:
         ]
 
     def datos_cuenta(self):
-        #Filas con los datos de la cuenta actual
         try:
             cuenta = usuario_modelo.obtener_cuenta(sesion.obtener()["id_usuario"])
         except ErrorMySQL as error:
@@ -43,8 +39,6 @@ class CuentaControlador:
         return Respuesta(True, datos=filas)
 
     def cambiar_contrasena(self, actual, nueva, repetida):
-        #Revisa los tres campos
-        #Si hay errores Respuesta.errores dice cuál campo falló
         errores = {}
         usuario = sesion.obtener()
 
