@@ -1,0 +1,5 @@
+ttkbootstrap
+mysql-connector-python
+Pillow
+bcrypt
+tkcalendar

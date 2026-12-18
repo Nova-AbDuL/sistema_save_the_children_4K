@@ -1,0 +1,19 @@
+MANOS UNIDAS - SISTEMA DE VOLUNTARIADO Y DONACIONES
+
+1) Base de datos, ejecutar en este orden:
+     voluntariado_db.sql crea toda la base
+     datos_prueba.sql      usuarios y datos de ejemplo
+     ejecutar crear_claves_prueba.py para cambiar las contraseñas a Clave123 con el hash de bcrypt
+2) Dependencias (con el entorno virtual activado):  pip install -r requirements.txt
+4) Ejecutar:  python main.py
+   Antes de entrar ejecuta crear_claves_prueba.py.
+   Probar con maria_quispe / Clave123 (aprobada), sofia_rojas (pendiente), admin_laura (admin),
+   coord_rosa y coord_marcos (coordinadores).
+
+ESTRUCTURA (MVC)
+  modelo/       solo SQL (conexion, usuario, voluntario, documento, actividad, admin_actividad,
+                 admin_postulacion, asistencia, coordinador, donacion...)
+  vista/        pantallas tkinter (no importan el modelo, no tienen SQL)
+  controlador/  reglas y validaciones; devuelven una Respuesta (sin tkinter)
+  utilidades/   tema, imagenes, componentes, formatos, validaciones, sesión, seguridad (bcrypt), documentos
+  main.py       crea los controladores y cambia de pantalla
